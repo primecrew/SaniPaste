@@ -1,0 +1,3 @@
+d4d016b0655de46fcaa5af79d6ddb0e8773e6a38ba80bd9454826e5e834f7221  SaniPaste-v1.0.0-win64.zip
+af57aadf4559aeed8015799c98590cb74ba6b94f4f8c1f1da7b3c59e688788ff  SaniPaste-v1.0.0-setup.exe
+aa5d8935bdb53d3d806ca4969120e9938a1c879dc788c73af19de9443beefb64  SaniPaste.exe

@@ -10,7 +10,7 @@ Put `SaniPaste.exe` in any folder and start it. The first run creates `sanipaste
 - When something is found, a window shows that text and highlights the problems. **Copy cleaned text** puts a cleaned copy on the clipboard. Nothing changes until you press it. The window keeps showing the original, and **Restore original** puts that plain text back.
 - When nothing is found, SaniPaste says so.
 
-Right-click the icon for Settings, the whitelist file, About, and Exit.
+Right-click the icon for Settings, the whitelist file, Help, About, and Exit. Help opens `docs\index.html` next to the program.
 
 HTML and RTF on the clipboard are left out of the check. Only the plain text is read. A clean that actually changes the text replaces the clipboard with plain text. A clean that would not change the text leaves the clipboard, including any rich formatting, as it is.
 
@@ -72,3 +72,13 @@ scripts\build-windows-msvc.bat
 ```
 
 The icon source is `src/sanipaste.ico`. `tools/make_icon.py` regenerates it.
+
+## Package
+
+`scripts/build-release.sh` rebuilds the exe, then writes three unsigned files into `dist/`:
+
+- `SaniPaste-v1.0.0-setup.exe`, an NSIS installer. The default is a per-user install to `%LOCALAPPDATA%\Programs\SaniPaste`, with no administrator rights. The Start Menu shortcut is in the PrimeCrew Software group. The desktop shortcut is optional and off unless you tick it. Add/Remove Programs lists the app, and uninstall keeps `sanipaste.ini`.
+- `SaniPaste-v1.0.0-win64.zip`, the portable copy. `SaniPaste.exe`, `README.md`, and `docs\` are at the top of the zip.
+- `SaniPaste-v1.0.0-SHA256SUMS.txt`
+
+Both copies keep `sanipaste.ini` next to the exe. On Linux the script needs `makensis` (`apt install nsis`) as well as the MinGW tools. Nothing in the script publishes a release.

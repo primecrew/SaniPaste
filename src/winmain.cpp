@@ -62,8 +62,9 @@ enum CommandId : UINT {
     CMD_CHECK = 4001,
     CMD_SETTINGS = 4002,
     CMD_INI = 4003,
-    CMD_ABOUT = 4004,
-    CMD_EXIT = 4005
+    CMD_HELP = 4004,
+    CMD_ABOUT = 4005,
+    CMD_EXIT = 4006
 };
 
 enum ControlId : int {
@@ -239,6 +240,28 @@ std::filesystem::path IniPath() {
     return std::filesystem::path(buf);
 }
 
+std::filesystem::path GuidePath() {
+    const auto dir = IniPath().parent_path();
+    if (dir.empty()) {
+        return std::filesystem::path(L"docs") / L"index.html";
+    }
+    return dir / L"docs" / L"index.html";
+}
+
+void OpenHelp(HWND owner) {
+    const std::filesystem::path path = GuidePath();
+    std::error_code exists_error;
+    if (!std::filesystem::exists(path, exists_error)) {
+        Warn(owner, L"The user guide was not found next to SaniPaste.exe.\n\nIt should be docs\\index.html in the same folder as the program.");
+        return;
+    }
+    const std::wstring wide = path.wstring();
+    const INT_PTR result = reinterpret_cast<INT_PTR>(ShellExecuteW(owner, L"open", wide.c_str(), nullptr, nullptr, SW_SHOWNORMAL));
+    if (result <= 32) {
+        Warn(owner, L"Could not open the user guide. It is docs\\index.html next to SaniPaste.exe.");
+    }
+}
+
 bool OpenClip(HWND owner) {
     for (int attempt = 0; attempt < 8; ++attempt) {
         if (OpenClipboard(owner)) {
@@ -356,6 +379,7 @@ void ShowAbout() {
                         L"Cleaning always removes invisible characters and turns unusual spaces "
                         L"into normal spaces. Replacing punctuation and stripping markdown are "
                         L"choices, in the check window and in sanipaste.ini.\n\n"
+                        L"Help opens the user guide, docs\\index.html next to the program.\n\n"
                         L"SaniPaste does not write to the registry.\n\nSettings file:\n";
     text += g_ini.wstring();
     Info(g_tray, text);
@@ -1115,6 +1139,7 @@ void ShowTrayMenu(HWND hwnd, POINT point) {
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, CMD_SETTINGS, L"&Settings...");
     AppendMenuW(menu, MF_STRING, CMD_INI, L"Edit &whitelist file...");
+    AppendMenuW(menu, MF_STRING, CMD_HELP, L"&Help");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, CMD_ABOUT, L"&About SaniPaste");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
@@ -1162,6 +1187,9 @@ LRESULT CALLBACK TrayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     return 0;
                 case CMD_INI:
                     OpenIniFile(hwnd);
+                    return 0;
+                case CMD_HELP:
+                    OpenHelp(hwnd);
                     return 0;
                 case CMD_ABOUT:
                     ShowAbout();
