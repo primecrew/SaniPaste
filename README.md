@@ -1,43 +1,82 @@
 # SaniPaste
 
-SaniPaste is a portable Windows notification-area program from PrimeCrew Software. It checks clipboard text when you ask, and it can put a cleaned copy back on the clipboard. It does not watch the clipboard, and it does not write the registry.
+**SaniPaste** is a Windows notification-area program from **PrimeCrew Software**. It checks the plain text on the clipboard when you ask, and it can put a cleaned copy back. It looks for invisible characters, unusual spaces, typographic punctuation, and leftover markdown. It does not watch the clipboard, and it does not write the registry.
 
-## Run
+**Requirements:** Windows 7 or later (64-bit). No extra runtime.
 
-Put `SaniPaste.exe` in any folder and start it. The first run creates `sanipaste.ini` beside the program. There is no splash screen. A second copy reports that SaniPaste is already running.
+**Install:** run the installer (`SaniPaste-v1.0.0-setup.exe`) or unzip the portable package and run `SaniPaste.exe` from a folder you can write to. Both copies keep `sanipaste.ini` next to the exe.
 
-- Left-click the tray icon, or choose **Check clipboard**, to check the plain text currently on the clipboard.
-- When something is found, a window shows that text and highlights the problems. **Copy cleaned text** puts a cleaned copy on the clipboard. Nothing changes until you press it. The window keeps showing the original, and **Restore original** puts that plain text back.
-- When nothing is found, SaniPaste says so.
+**User guide:** [docs/README.md](docs/README.md) is the step-by-step guide. In the app, right-click the tray icon and choose **Help** to open the offline copy in `docs\index.html`.
 
-Right-click the icon for Settings, the whitelist file, Help, About, and Exit. Help opens `docs\index.html` next to the program.
+The screenshots below were taken in a Wine test environment on Linux, not on a real Windows PC. They show the program's own windows, wording, and highlight colors.
 
-HTML and RTF on the clipboard are left out of the check. Only the plain text is read. A clean that actually changes the text replaces the clipboard with plain text. A clean that would not change the text leaves the clipboard, including any rich formatting, as it is.
+## Screenshots
 
-## What a check looks for
+The check window lists what it found and highlights the text. Nothing changes until you copy a cleaned version.
 
-- Invisible and zero-width characters, such as U+200B (zero-width space), U+200D (zero-width joiner), and U+FEFF. Cleaning removes them.
-- Unusual spaces, such as U+00A0 (non-breaking space) and the other fixed-width and narrow no-break spaces. Cleaning turns them into a normal space.
-- Typographic punctuation: curly quotes, the en dash, the em dash, the ellipsis, and a few related dashes. Em dashes are included. They become plain ASCII only when you choose that.
-- Leftover markdown, such as `**bold**`, `# headings`, and list markers. The words stay. The markers are removed only when you choose that.
+![The SaniPaste check window in the light theme, listing a zero-width space, a no-break space, an em dash, and markdown bold, with those places highlighted in the preview.](docs/images/check-window-light.png)
 
-The two choices start from `sanipaste.ini`. You can change them for one clean in the check window without saving. **Settings** writes the defaults. Cleaning always removes invisible characters and normalizes unusual spaces, whether or not those boxes are checked.
+![The same check window in the dark theme. The background and text are dark, and the highlight colors stay readable.](docs/images/check-window-dark.png)
 
-A check stops at 2,000,000 characters.
+Settings stores the cleaning defaults and the theme in `sanipaste.ini`.
 
-## Whitelist and settings
+![The SaniPaste Settings window in the light theme, with Theme set to Light.](docs/images/settings-light.png)
 
-`sanipaste.ini`, next to the exe, is the only settings file. `[Whitelist]` starts empty. The examples are comments until you remove the semicolon. One entry per line:
+![The SaniPaste Settings window in the dark theme, with Theme set to Dark.](docs/images/settings-dark.png)
 
-- the character itself
-- a Unicode code, such as `U+2014` (`0x2014` and `\u2014` also work)
-- a Windows Alt code: four digits with a leading zero, such as `0149` (bullet), `0151` (em dash), or `0152` (small tilde). `Alt+0151` is the same as `0151`
+Right-click the tray icon for Check clipboard, Settings, the whitelist file, Help, About, and Exit.
 
-A whitelisted character is not flagged and is not changed by cleaning.
+![The SaniPaste tray menu in the light theme.](docs/images/tray-menu-light.png)
+
+![The tray menu with the app theme set to Dark. In this Wine test environment the menu stayed light.](docs/images/tray-menu-dark.png)
+
+The offline guide follows the browser color scheme.
+
+![The SaniPaste user guide in a light browser.](docs/images/guide-light.png)
+
+![The SaniPaste user guide in a dark browser.](docs/images/guide-dark.png)
+
+## Download
+
+Get the latest release from [GitHub Releases](https://github.com/primecrew/SaniPaste/releases):
+
+- `SaniPaste-v1.0.0-setup.exe` — installer. **Just for me** is the default, needs no administrator rights, and installs to `%LOCALAPPDATA%\Programs\SaniPaste`. The Start Menu shortcut is in the **PrimeCrew Software** group. A desktop shortcut is optional.
+- `SaniPaste-v1.0.0-win64.zip` — portable copy. Unzip it and run `SaniPaste.exe`.
+- `SaniPaste-v1.0.0-SHA256SUMS.txt` — SHA256 hashes of the setup, the zip, and `SaniPaste.exe`.
+
+The builds are unsigned.
+
+### Verify SHA256
+
+In PowerShell, in the download folder:
+
+```
+Get-FileHash .\SaniPaste-v1.0.0-setup.exe -Algorithm SHA256
+Get-FileHash .\SaniPaste-v1.0.0-win64.zip -Algorithm SHA256
+Get-Content .\SaniPaste-v1.0.0-SHA256SUMS.txt
+```
+
+The hash must match the line for that file. Letter case does not matter. If it does not match, delete the download and get it again from the release page.
+
+### SmartScreen
+
+Because the files are unsigned, Windows SmartScreen may say **Windows protected your PC**. Check the SHA256 hash first. If it matches, **More info** then **Run anyway** starts the program. The same warning can appear for the portable `SaniPaste.exe`.
+
+## Quick start
+
+1. Install SaniPaste, or unzip the portable package, and start `SaniPaste.exe`.
+2. Copy the text you want to check.
+3. Left-click the tray icon, or right-click and choose **Check clipboard**.
+4. If something is found, read the highlights. Tick **Also replace typographic punctuation** or **Also strip leftover markdown** if you want those changes, then **Copy cleaned text**.
+5. Paste the cleaned text. **Restore original** puts the plain text from the check back on the clipboard.
+
+Cleaning always removes invisible characters and turns unusual spaces into normal spaces. A clean that changes the text replaces the clipboard with plain text, so HTML and RTF formatting are not kept. A check stops at 2,000,000 characters.
+
+The whitelist, the ini keys, and the known limits are in the [user guide](docs/README.md).
 
 ## Build
 
-The program is C++17 and Win32. It targets Windows 7 and later. `dist/SaniPaste.exe` in this repository is a 64-bit build produced with MinGW-w64.
+The program is C++17 and Win32. `dist/SaniPaste.exe` in this repository is a 64-bit build produced with MinGW-w64.
 
 ### Core tests
 
@@ -61,7 +100,7 @@ On Linux, install `g++-mingw-w64-x86-64` (which provides `x86_64-w64-mingw32-g++
 ./scripts/build-windows-mingw.sh
 ```
 
-The script writes `dist/SaniPaste.exe` and links libgcc and libstdc++ statically, so those DLLs do not need to sit beside the program.
+The script writes `dist/SaniPaste.exe` and links libgcc and libstdc++ statically.
 
 ### Windows exe, Visual Studio
 
@@ -73,12 +112,24 @@ scripts\build-windows-msvc.bat
 
 The icon source is `src/sanipaste.ico`. `tools/make_icon.py` regenerates it.
 
+The offline guide is built from the Markdown in `docs/`:
+
+```
+python3 scripts/docs_to_html.py docs /tmp/sanipaste-guide
+```
+
+The screenshots must already be in `docs/images/`. `scripts/build-release.sh` renders the guide and also copies the HTML pages into `docs/`, so a checkout can open `docs/index.html`.
+
 ## Package
 
-`scripts/build-release.sh` rebuilds the exe, then writes three unsigned files into `dist/`:
+`scripts/build-release.sh` rebuilds the exe, renders the guide, then writes three unsigned files into `dist/`:
 
-- `SaniPaste-v1.0.0-setup.exe`, an NSIS installer. The default is a per-user install to `%LOCALAPPDATA%\Programs\SaniPaste`, with no administrator rights. The Start Menu shortcut is in the PrimeCrew Software group. The desktop shortcut is optional and off unless you tick it. Add/Remove Programs lists the app, and uninstall keeps `sanipaste.ini`.
-- `SaniPaste-v1.0.0-win64.zip`, the portable copy. `SaniPaste.exe`, `README.md`, and `docs\` are at the top of the zip.
+- `SaniPaste-v1.0.0-setup.exe`
+- `SaniPaste-v1.0.0-win64.zip` — `SaniPaste.exe`, `README.md`, `LICENSE`, `COPYRIGHT`, and `docs\` at the top of the zip
 - `SaniPaste-v1.0.0-SHA256SUMS.txt`
 
 Both copies keep `sanipaste.ini` next to the exe. On Linux the script needs `makensis` (`apt install nsis`) as well as the MinGW tools. Nothing in the script publishes a release.
+
+## License
+
+Copyright (C) 2026 PrimeCrew Software. Licensed under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE) and [COPYRIGHT](COPYRIGHT).

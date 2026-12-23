@@ -15,6 +15,6 @@ cl /nologo /EHsc /std:c++17 /utf-8 /W4 /MT /O2 ^
   /Isrc ^
   src\unicode.cpp src\analyze.cpp src\config.cpp src\winmain.cpp build-msvc\app.res ^
   /Fe:dist\SaniPaste.exe ^
-  /link /SUBSYSTEM:WINDOWS comctl32.lib shell32.lib user32.lib gdi32.lib
+  /link /SUBSYSTEM:WINDOWS comctl32.lib shell32.lib user32.lib gdi32.lib advapi32.lib
 if errorlevel 1 exit /b 1
 echo Built dist\SaniPaste.exe

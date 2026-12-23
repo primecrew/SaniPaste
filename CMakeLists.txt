@@ -22,7 +22,7 @@ if(WIN32)
         src/app.rc
     )
     target_include_directories(SaniPaste PRIVATE src)
-    target_link_libraries(SaniPaste PRIVATE sanipaste_core comctl32 shell32 user32 gdi32)
+    target_link_libraries(SaniPaste PRIVATE sanipaste_core comctl32 shell32 user32 gdi32 advapi32)
     target_compile_definitions(SaniPaste PRIVATE
         UNICODE
         _UNICODE

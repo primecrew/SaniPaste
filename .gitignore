@@ -5,6 +5,7 @@ CMakeFiles/
 cmake_install.cmake
 CTestTestfile.cmake
 Testing/
+dist/guide-html/
 *.obj
 *.o
 *.ilk

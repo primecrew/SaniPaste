@@ -179,6 +179,20 @@ bool AllDigits(std::u32string_view s) {
     return true;
 }
 
+std::optional<ThemeChoice> ParseThemeToken(std::u32string_view token) {
+    const std::u32string l = LowerAscii(std::u32string(token));
+    if (l == U"system") {
+        return ThemeChoice::System;
+    }
+    if (l == U"light") {
+        return ThemeChoice::Light;
+    }
+    if (l == U"dark") {
+        return ThemeChoice::Dark;
+    }
+    return std::nullopt;
+}
+
 std::optional<bool> ParseBoolToken(std::u32string_view token) {
     const std::u32string l = LowerAscii(std::u32string(token));
     if (l == U"1" || l == U"true" || l == U"yes" || l == U"on") {
@@ -444,6 +458,12 @@ std::string DefaultIniText() {
     s += ";   1 = yes, 0 = no.\r\n";
     s += "StripMarkdown=0\r\n";
     s += "\r\n";
+    s += "; Theme\r\n";
+    s += ";   System follows the Windows app theme (AppsUseLightTheme).\r\n";
+    s += ";   Light and Dark keep that look even if Windows changes.\r\n";
+    s += ";   System, Light, or Dark. The default is System.\r\n";
+    s += "Theme=System\r\n";
+    s += "\r\n";
     s += "[Whitelist]\r\n";
     s += "\r\n";
     s += "; Characters listed here are left alone. They are not flagged, and\r\n";
@@ -580,6 +600,13 @@ Config ParseConfigBytes(std::string_view bytes) {
                 } else {
                     cfg.strip_markdown = *flag;
                 }
+            } else if (EqualsIgnoreCase(key, U"Theme")) {
+                const auto theme = ParseThemeToken(value);
+                if (!theme) {
+                    warn(line_no, "Theme should be System, Light, or Dark.");
+                } else {
+                    cfg.theme = *theme;
+                }
             } else if (in_settings) {
                 warn(line_no, "unknown setting '" + Utf32ToUtf8(key) + "'.");
             } else {
@@ -641,9 +668,22 @@ Config LoadOrCreateConfig(const std::filesystem::path& path, std::string& error)
     return ParseConfigBytes(bytes);
 }
 
+const char* ThemeName(ThemeChoice theme) {
+    switch (theme) {
+        case ThemeChoice::Light:
+            return "Light";
+        case ThemeChoice::Dark:
+            return "Dark";
+        case ThemeChoice::System:
+            break;
+    }
+    return "System";
+}
+
 bool SaveSettings(const std::filesystem::path& path,
                   bool replace_typographic,
                   bool strip_markdown,
+                  ThemeChoice theme,
                   std::string& error) {
     error.clear();
     std::string bytes;
@@ -670,8 +710,10 @@ bool SaveSettings(const std::filesystem::path& path,
     size_t header_index = 0;
     bool found_typo = false;
     bool found_md = false;
+    bool found_theme = false;
     const std::u32string typo_value = replace_typographic ? U"1" : U"0";
     const std::u32string md_value = strip_markdown ? U"1" : U"0";
+    const std::u32string theme_value = Utf8ToUtf32(ThemeName(theme));
 
     for (size_t idx = 0; idx < lines.size(); ++idx) {
         const std::u32string trimmed = Trim(lines[idx]);
@@ -694,6 +736,8 @@ bool SaveSettings(const std::filesystem::path& path,
             found_typo = true;
         } else if (UpdateKeyLine(lines[idx], U"StripMarkdown", md_value)) {
             found_md = true;
+        } else if (UpdateKeyLine(lines[idx], U"Theme", theme_value)) {
+            found_theme = true;
         }
     }
 
@@ -720,6 +764,10 @@ bool SaveSettings(const std::filesystem::path& path,
     }
     if (!found_md) {
         lines.insert(lines.begin() + static_cast<std::ptrdiff_t>(insert_at), U"StripMarkdown=" + md_value);
+        ++insert_at;
+    }
+    if (!found_theme) {
+        lines.insert(lines.begin() + static_cast<std::ptrdiff_t>(insert_at), U"Theme=" + theme_value);
     }
 
     return WriteBinary(path, JoinLines(lines), error);

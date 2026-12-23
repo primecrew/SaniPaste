@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Checking the clipboard – SaniPaste</title>
+<style>
+body { margin: 0 auto; max-width: 60em; padding: 1.5em 2em 3em; font: 1.05em/1.55 "Segoe UI", system-ui, sans-serif; color: #111; background: #fff; }
+h1, h2, h3 { line-height: 1.25; margin: 1.4em 0 .5em; }
+h1 { font-size: 1.9em; margin-top: .4em; }
+h2 { font-size: 1.4em; border-bottom: 2px solid #111; padding-bottom: .15em; }
+a { color: #0645ad; text-decoration: underline; }
+a:visited { color: #4b2a85; }
+a:focus { outline: 3px solid #111; outline-offset: 2px; }
+code { font-family: Consolas, "Cascadia Mono", monospace; background: #eee; padding: 0 .25em; border-radius: 3px; }
+pre { background: #f2f2f2; border: 1px solid #555; padding: .8em 1em; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+img { max-width: 100%; height: auto; border: 1px solid #555; }
+table { border-collapse: collapse; margin: 1em 0; }
+th, td { border: 1px solid #555; padding: .35em .7em; text-align: left; vertical-align: top; }
+th { background: #e8e8e8; }
+.swatch { display: inline-block; width: 1.1em; height: 1.1em; border: 1px solid #333; vertical-align: -0.15em; margin-right: .35em; }
+.swatch-pink { background: #ffbaba; }
+.swatch-amber { background: #ffd666; }
+.swatch-blue { background: #bad6ff; }
+.swatch-orange { background: #ffcc99; }
+@media (prefers-color-scheme: dark) {
+  body { color: #f2f2f2; background: #111; }
+  h2 { border-color: #f2f2f2; }
+  a { color: #8cb4ff; } a:visited { color: #c9a8ff; } a:focus { outline-color: #ffd400; }
+  code { background: #2a2a2a; } pre { background: #1c1c1c; border-color: #888; }
+  th { background: #262626; } th, td, img { border-color: #888; }
+  .swatch { border-color: #ddd; }
+  .swatch-pink { background: #ffbaba; }
+  .swatch-amber { background: #ffd666; }
+  .swatch-blue { background: #bad6ff; }
+  .swatch-orange { background: #ffcc99; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1 id="checking-the-clipboard">Checking the clipboard</h1>
+<p><a href="index.html">Back to the guide</a></p>
+<h2 id="how-a-check-works">How a check works</h2>
+<p>Copy the text you want to check, then left-click the tray icon or choose <strong>Check clipboard</strong>. SaniPaste reads the plain text on the clipboard. It does not watch the clipboard, and it does not change anything during the check.</p>
+<p>HTML and RTF on the clipboard are left out. Only the plain-text copy is read. If the clipboard has no plain text, the check treats it as empty.</p>
+<p>A check stops at 2,000,000 characters. Longer text is not checked.</p>
+<p>Positions in the list start at 1 and count characters, not bytes. Click a row to select that place in the preview.</p>
+<h2 id="the-check-window">The check window</h2>
+<p><img src="images/check-window-light.png" alt="The light check window. Four findings are listed, and the preview shows Hello, a highlighted zero-width space, world, a highlighted no-break space, an em dash, and markdown bold."></p>
+<p><img src="images/check-window-dark.png" alt="The same check in the dark theme. The window background and text follow the dark colors, and the highlight colors stay readable."></p>
+<p>The top of the window is the legend. The list names each finding. The preview shows the text, with invisible characters replaced by labels such as <code>[ZWSP]</code> and unusual spaces shown as a middle dot. Those labels are only for the preview. The cleaned text is made from the original clipboard text.</p>
+<p>The two check boxes start from <a href="settings.html">Settings</a>. You can change them for one clean without saving.</p>
+<h2 id="highlight-colors">Highlight colors</h2>
+<p>The highlight colors are the same in the light theme and the dark theme. The text on a highlight is dark, so it stays readable on both.</p>
+<div>
+<span class="swatch swatch-pink"></span> Pink: invisible or zero-width characters, and line or paragraph separators.
+</div>
+<div>
+<span class="swatch swatch-amber"></span> Amber: unusual spaces.
+</div>
+<div>
+<span class="swatch swatch-blue"></span> Blue: typographic punctuation.
+</div>
+<div>
+<span class="swatch swatch-orange"></span> Orange: leftover markdown.
+</div>
+<p>When a character sits inside a markdown span, the character color is painted on top, so the character stays visible.</p>
+<h2 id="invisible-characters">Invisible characters</h2>
+<p>Cleaning removes these. The preview shows a short label, such as <code>[ZWSP]</code>, <code>[ZWJ]</code>, or <code>[BOM]</code>.</p>
+<table><thead><tr><th>Character</th><th>Name</th><th>Example of where it shows up</th></tr></thead><tbody>
+<tr><td>U+200B</td><td>Zero-width space</td><td><code>Hello</code> + U+200B + <code>world</code> looks like <code>Helloworld</code></td></tr>
+<tr><td>U+200C</td><td>Zero-width non-joiner</td><td>pasted from a web page or a PDF</td></tr>
+<tr><td>U+200D</td><td>Zero-width joiner</td><td>also used inside some emoji sequences; see <a href="troubleshooting.html#known-limits">Known limits</a></td></tr>
+<tr><td>U+FEFF</td><td>Byte order mark</td><td>at the start of text copied from a UTF-8 file</td></tr>
+<tr><td>U+00AD</td><td>Soft hyphen</td><td>a hyphen that appears only when a line breaks</td></tr>
+<tr><td>U+200E, U+200F</td><td>Left-to-right and right-to-left marks</td><td>copied from mixed-direction text</td></tr>
+<tr><td>U+202A to U+202E</td><td>Bidi embedding and override</td><td>can reorder how the following text is displayed</td></tr>
+<tr><td>U+2066 to U+2069</td><td>Bidi isolates</td><td>the newer form of the same kind of mark</td></tr>
+<tr><td>U+2060</td><td>Word joiner</td><td>an invisible glue between characters</td></tr>
+<tr><td>U+2028, U+2029</td><td>Line separator and paragraph separator</td><td>look like a line break; cleaning turns each one into a newline</td></tr>
+</tbody></table>
+<p>Also flagged and removed: other control characters except tab, line feed, and carriage return; U+034F; U+061C; U+180E; U+2061 to U+2064; U+206A to U+206F; U+FFF9 to U+FFFB; U+E0001; and the tag characters U+E0020 to U+E007F.</p>
+<p>Tab, ordinary line breaks, and the variation selectors U+FE00 to U+FE0F and U+E0100 to U+E01EF are left alone, so ordinary emoji are not flagged for those selectors.</p>
+<h2 id="unusual-spaces">Unusual spaces</h2>
+<p>Cleaning turns each of these into a normal space. The preview shows a middle dot.</p>
+<table><thead><tr><th>Character</th><th>Name</th></tr></thead><tbody>
+<tr><td>U+00A0</td><td>No-break space</td></tr>
+<tr><td>U+1680</td><td>Ogham space mark</td></tr>
+<tr><td>U+2000 to U+200A</td><td>En quad through hair space, including figure space and thin space</td></tr>
+<tr><td>U+202F</td><td>Narrow no-break space</td></tr>
+<tr><td>U+205F</td><td>Medium mathematical space</td></tr>
+<tr><td>U+3000</td><td>Ideographic space</td></tr>
+</tbody></table>
+<p>Example: <code>10</code> + U+00A0 + <code>km</code> looks like <code>10 km</code>, but the space is not a normal space. After a clean it becomes <code>10 km</code> with U+0020.</p>
+<h2 id="typographic-punctuation">Typographic punctuation</h2>
+<p>These are flagged. They stay as they are unless you turn on <a href="cleaning.html#the-two-optional-cleans">Replace typographic punctuation</a>.</p>
+<table><thead><tr><th>Character</th><th>Name</th><th>ASCII replacement when that clean is on</th></tr></thead><tbody>
+<tr><td>U+2011</td><td>Non-breaking hyphen</td><td><code>-</code></td></tr>
+<tr><td>U+2012</td><td>Figure dash</td><td><code>-</code></td></tr>
+<tr><td>U+2013</td><td>En dash</td><td><code>-</code></td></tr>
+<tr><td>U+2014</td><td>Em dash</td><td><code>-</code></td></tr>
+<tr><td>U+2015</td><td>Horizontal bar</td><td><code>-</code></td></tr>
+<tr><td>U+2018, U+2019, U+201A, U+201B</td><td>Single quotation marks</td><td><code>&#x27;</code></td></tr>
+<tr><td>U+201C, U+201D, U+201E, U+201F</td><td>Double quotation marks</td><td><code>&quot;</code></td></tr>
+<tr><td>U+2026</td><td>Horizontal ellipsis</td><td><code>...</code></td></tr>
+</tbody></table>
+<p>Example: <code>She said </code> + U+201C + <code>hello</code> + U+201D is flagged. With the optional clean off, the curly quotes stay. With it on, the cleaned text uses straight quotes.</p>
+<h2 id="leftover-markdown">Leftover markdown</h2>
+<p>These are flagged. The words stay unless you turn on <a href="cleaning.html#the-two-optional-cleans">Strip leftover markdown</a>.</p>
+<table><thead><tr><th>What is flagged</th><th>Example</th><th>What a strip leaves</th></tr></thead><tbody>
+<tr><td>Heading</td><td><code># Title</code></td><td><code>Title</code></td></tr>
+<tr><td>List marker</td><td><code>- item</code>, <code>* item</code>, <code>+ item</code>, <code>1. item</code>, <code>1) item</code></td><td><code>item</code></td></tr>
+<tr><td>Blockquote</td><td><code>&gt; quoted text</code></td><td><code>quoted text</code></td></tr>
+<tr><td>Horizontal rule</td><td><code>---</code>, <code>***</code>, <code>___</code></td><td>the line is removed</td></tr>
+<tr><td>Code fence</td><td>a line of three or more `<code> </code> `<code> or </code>~`</td><td>the fence lines are removed; the lines between them are kept and not scanned</td></tr>
+<tr><td>Bold</td><td><code>**bold**</code>, <code>__bold text__</code></td><td><code>bold</code>, <code>bold text</code></td></tr>
+<tr><td>Italic</td><td><code>*italic*</code></td><td><code>italic</code></td></tr>
+<tr><td>Strike</td><td><code>~~old~~</code></td><td><code>old</code></td></tr>
+<tr><td>Code</td><td>`<code> </code>code<code> </code>`</td><td><code>code</code></td></tr>
+<tr><td>Link</td><td><code>[label](https://example.com)</code></td><td><code>label</code></td></tr>
+<tr><td>Image</td><td><code>![alt](image.png)</code></td><td><code>alt</code></td></tr>
+</tbody></table>
+<p><code>__bold__</code> counts only when the text inside has a space, so <code>__init__</code> is not treated as markdown. A backslash before a marker, as in <code>\*not italic\*</code>, is not flagged.</p>
+<p>A line that starts with <code>- </code> or <code>* </code> is treated as a list. That includes ordinary sentences such as <code>- see note</code>. See <a href="troubleshooting.html#known-limits">Known limits</a>.</p>
+<h2 id="whitelist">Whitelist</h2>
+<p>A character on the <a href="whitelist.html">whitelist</a> is not flagged and is not changed by cleaning. Markdown around a whitelisted character can still be flagged.</p>
+<p>Next: <a href="cleaning.html">Cleaning and Restore original</a></p>
+</main>
+</body>
+</html>

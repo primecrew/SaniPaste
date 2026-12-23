@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Cleaning and Restore original – SaniPaste</title>
+<style>
+body { margin: 0 auto; max-width: 60em; padding: 1.5em 2em 3em; font: 1.05em/1.55 "Segoe UI", system-ui, sans-serif; color: #111; background: #fff; }
+h1, h2, h3 { line-height: 1.25; margin: 1.4em 0 .5em; }
+h1 { font-size: 1.9em; margin-top: .4em; }
+h2 { font-size: 1.4em; border-bottom: 2px solid #111; padding-bottom: .15em; }
+a { color: #0645ad; text-decoration: underline; }
+a:visited { color: #4b2a85; }
+a:focus { outline: 3px solid #111; outline-offset: 2px; }
+code { font-family: Consolas, "Cascadia Mono", monospace; background: #eee; padding: 0 .25em; border-radius: 3px; }
+pre { background: #f2f2f2; border: 1px solid #555; padding: .8em 1em; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+img { max-width: 100%; height: auto; border: 1px solid #555; }
+table { border-collapse: collapse; margin: 1em 0; }
+th, td { border: 1px solid #555; padding: .35em .7em; text-align: left; vertical-align: top; }
+th { background: #e8e8e8; }
+.swatch { display: inline-block; width: 1.1em; height: 1.1em; border: 1px solid #333; vertical-align: -0.15em; margin-right: .35em; }
+.swatch-pink { background: #ffbaba; }
+.swatch-amber { background: #ffd666; }
+.swatch-blue { background: #bad6ff; }
+.swatch-orange { background: #ffcc99; }
+@media (prefers-color-scheme: dark) {
+  body { color: #f2f2f2; background: #111; }
+  h2 { border-color: #f2f2f2; }
+  a { color: #8cb4ff; } a:visited { color: #c9a8ff; } a:focus { outline-color: #ffd400; }
+  code { background: #2a2a2a; } pre { background: #1c1c1c; border-color: #888; }
+  th { background: #262626; } th, td, img { border-color: #888; }
+  .swatch { border-color: #ddd; }
+  .swatch-pink { background: #ffbaba; }
+  .swatch-amber { background: #ffd666; }
+  .swatch-blue { background: #bad6ff; }
+  .swatch-orange { background: #ffcc99; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1 id="cleaning-and-restore-original">Cleaning and Restore original</h1>
+<p><a href="index.html">Back to the guide</a></p>
+<h2 id="nothing-changes-until-you-copy">Nothing changes until you copy</h2>
+<p>The check window shows the original text. <strong>Copy cleaned text</strong> puts a cleaned copy on the clipboard. <strong>Close</strong> leaves the clipboard as it was.</p>
+<p>A clean that actually changes the text replaces the clipboard with plain text. HTML and RTF formatting are not kept. A clean that would not change the text leaves the clipboard, including any rich formatting, as it is.</p>
+<h2 id="what-cleaning-always-does">What cleaning always does</h2>
+<p>Whether or not the two optional boxes are checked, <strong>Copy cleaned text</strong>:</p>
+<ul>
+<li>removes invisible characters, except characters on the <a href="whitelist.html">whitelist</a></li>
+<li>turns U+2028 and U+2029 into a newline</li>
+<li>turns unusual spaces into a normal space</li>
+</ul>
+<p>The status line says so: cleaning always removes invisible characters and turns unusual spaces into normal spaces.</p>
+<h2 id="the-two-optional-cleans">The two optional cleans</h2>
+<p>Both start off, unless you change the defaults in <a href="settings.html">Settings</a>. Changing a box in the check window affects that clean only. It does not save the choice.</p>
+<ul>
+<li><strong>Also replace typographic punctuation with plain ASCII (quotes, dashes, ellipsis).</strong> Curly quotes become straight quotes, the dashes and the non-breaking hyphen become <code>-</code>, and an ellipsis becomes three dots.</li>
+<li>**Also strip leftover markdown (<code>**bold**</code>, headings, lists).** Markers are removed and the words stay. Lines inside a fenced code block are kept. The fence lines themselves are removed.</li>
+</ul>
+<p>Example, starting from text that contains a zero-width space, a no-break space, an em dash, and <code>**bold**</code>:</p>
+<table><thead><tr><th>Choices</th><th>Result</th></tr></thead><tbody>
+<tr><td>Both off</td><td>The zero-width space is gone and the no-break space is a normal space. The em dash and <code>**bold**</code> stay.</td></tr>
+<tr><td>Replace punctuation on</td><td>The same, and the em dash becomes <code>-</code>.</td></tr>
+<tr><td>Strip markdown on</td><td>The same as both off, and <code>**bold**</code> becomes <code>bold</code>.</td></tr>
+<tr><td>Both on</td><td>Invisible characters removed, spaces normalized, em dash replaced, markdown markers removed.</td></tr>
+</tbody></table>
+<h2 id="restore-original">Restore original</h2>
+<p>After a clean that changed the clipboard, <strong>Restore original</strong> is available. It puts the original plain text back on the clipboard. It does not put HTML or RTF back. If the original clipboard had rich formatting, that formatting is already gone once a clean has replaced the clipboard.</p>
+<p>The check window keeps showing the text from the check. Restore does not re-run the check.</p>
+<h2 id="after-you-paste">After you paste</h2>
+<p>Paste into the other program after <strong>Copy cleaned text</strong>. If the result is not what you wanted, use <strong>Restore original</strong>, then check again. A whitelist change is read the next time you check or open Settings.</p>
+<p>Next: <a href="settings.html">Settings and sanipaste.ini</a></p>
+</main>
+</body>
+</html>

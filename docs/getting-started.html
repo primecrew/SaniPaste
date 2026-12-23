@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Getting started – SaniPaste</title>
+<style>
+body { margin: 0 auto; max-width: 60em; padding: 1.5em 2em 3em; font: 1.05em/1.55 "Segoe UI", system-ui, sans-serif; color: #111; background: #fff; }
+h1, h2, h3 { line-height: 1.25; margin: 1.4em 0 .5em; }
+h1 { font-size: 1.9em; margin-top: .4em; }
+h2 { font-size: 1.4em; border-bottom: 2px solid #111; padding-bottom: .15em; }
+a { color: #0645ad; text-decoration: underline; }
+a:visited { color: #4b2a85; }
+a:focus { outline: 3px solid #111; outline-offset: 2px; }
+code { font-family: Consolas, "Cascadia Mono", monospace; background: #eee; padding: 0 .25em; border-radius: 3px; }
+pre { background: #f2f2f2; border: 1px solid #555; padding: .8em 1em; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+img { max-width: 100%; height: auto; border: 1px solid #555; }
+table { border-collapse: collapse; margin: 1em 0; }
+th, td { border: 1px solid #555; padding: .35em .7em; text-align: left; vertical-align: top; }
+th { background: #e8e8e8; }
+.swatch { display: inline-block; width: 1.1em; height: 1.1em; border: 1px solid #333; vertical-align: -0.15em; margin-right: .35em; }
+.swatch-pink { background: #ffbaba; }
+.swatch-amber { background: #ffd666; }
+.swatch-blue { background: #bad6ff; }
+.swatch-orange { background: #ffcc99; }
+@media (prefers-color-scheme: dark) {
+  body { color: #f2f2f2; background: #111; }
+  h2 { border-color: #f2f2f2; }
+  a { color: #8cb4ff; } a:visited { color: #c9a8ff; } a:focus { outline-color: #ffd400; }
+  code { background: #2a2a2a; } pre { background: #1c1c1c; border-color: #888; }
+  th { background: #262626; } th, td, img { border-color: #888; }
+  .swatch { border-color: #ddd; }
+  .swatch-pink { background: #ffbaba; }
+  .swatch-amber { background: #ffd666; }
+  .swatch-blue { background: #bad6ff; }
+  .swatch-orange { background: #ffcc99; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1 id="getting-started">Getting started</h1>
+<p><a href="index.html">Back to the guide</a></p>
+<h2 id="what-you-need">What you need</h2>
+<ul>
+<li>Windows 7 or later, 64-bit. The release builds are 64-bit.</li>
+<li>No extra runtime. The MinGW build links its compiler libraries into <code>SaniPaste.exe</code>.</li>
+</ul>
+<h2 id="install-or-portable">Install or portable</h2>
+<p>Choose one.</p>
+<ul>
+<li><strong>Installer</strong> (<code>SaniPaste-v1.0.0-setup.exe</code>). <strong>Just for me</strong> is the default and needs no administrator rights. It installs to <code>%LOCALAPPDATA%\Programs\SaniPaste</code>. <strong>For everyone</strong> installs to Program Files and asks for permission. The Start Menu shortcut goes in the <strong>PrimeCrew Software</strong> group. A desktop shortcut is optional and off unless you tick it. An update installs over the existing copy and keeps <code>sanipaste.ini</code>.</li>
+<li><strong>Portable zip</strong> (<code>SaniPaste-v1.0.0-win64.zip</code>). Unzip it into a folder you can write to, for example <code>C:\Apps\SaniPaste</code>, and run <code>SaniPaste.exe</code>. <code>sanipaste.ini</code> is created next to the program.</li>
+</ul>
+<p>Both copies keep <code>sanipaste.ini</code> next to <code>SaniPaste.exe</code>. Setup does not move settings to <code>%APPDATA%</code>. If you install for everyone, choose a folder that stays writable, because the program saves settings beside itself.</p>
+<p>The release builds are unsigned. See <a href="#smartscreen-and-sha256">SmartScreen and SHA256</a> before you run them.</p>
+<h2 id="first-run">First run</h2>
+<p>Start <code>SaniPaste.exe</code>. There is no splash screen. The first run creates <code>sanipaste.ini</code> beside the program, with the cleaning choices off, the theme set to System, and an empty whitelist. The commented examples in that file do nothing until you remove the semicolon.</p>
+<p>A second copy reports that SaniPaste is already running.</p>
+<p>SaniPaste sits in the notification area. On Windows 10 and 11 the icon may be in the overflow panel until you pin it.</p>
+<h2 id="the-tray-icon-and-menu">The tray icon and menu</h2>
+<ul>
+<li><strong>Left-click</strong> the tray icon, or right-click and choose <strong>Check clipboard</strong>, to check the plain text currently on the clipboard.</li>
+<li><strong>Right-click</strong> for the menu:</li>
+<li><strong>Check clipboard</strong></li>
+<li><strong>Settings...</strong></li>
+<li><strong>Edit whitelist file...</strong></li>
+<li><strong>Help</strong></li>
+<li><strong>About SaniPaste</strong></li>
+<li><strong>Exit</strong></li>
+</ul>
+<p><img src="images/tray-menu-light.png" alt="The tray menu open beside the notification area. Check clipboard is first, then Settings, Edit whitelist file, Help, About SaniPaste, and Exit."></p>
+<p><strong>Help</strong> opens this guide. <strong>About SaniPaste</strong> shows the version, the copyright, and that the program is licensed under the GNU GPL v3 or later. <strong>Exit</strong> removes the tray icon and closes the program.</p>
+<p>When a check finds nothing, SaniPaste says so. When it finds something, the <a href="checking.html">check window</a> opens. Nothing on the clipboard changes until you copy a cleaned version.</p>
+<h2 id="uninstalling">Uninstalling</h2>
+<ul>
+<li><strong>Installed copy:</strong> use <strong>Apps &amp; features</strong> or <strong>Programs and Features</strong>, or run <code>uninstall.exe</code> in the install folder. Uninstall removes the program, the guide, <code>LICENSE</code>, <code>COPYRIGHT</code>, and the shortcuts. It keeps <code>sanipaste.ini</code>. The <strong>PrimeCrew Software</strong> Start Menu folder is removed only when it is empty.</li>
+<li><strong>Portable copy:</strong> choose <strong>Exit</strong>, then delete the folder. Delete <code>sanipaste.ini</code> too if you do not want to keep the settings.</li>
+</ul>
+<p>Close SaniPaste before you uninstall or replace the program file.</p>
+<h2 id="smartscreen-and-sha256">SmartScreen and SHA256</h2>
+<p>The setup program and <code>SaniPaste.exe</code> are not code-signed. Windows SmartScreen may say <strong>Windows protected your PC</strong>. That warning means Windows does not recognize the publisher signature. It is not, by itself, a report that the file is damaged.</p>
+<p>Check the download before you run it:</p>
+<ol>
+<li>Download <code>SaniPaste-v1.0.0-setup.exe</code> or <code>SaniPaste-v1.0.0-win64.zip</code>, and <code>SaniPaste-v1.0.0-SHA256SUMS.txt</code>, from the same release.</li>
+<li>In PowerShell, in the download folder:</li>
+</ol>
+<pre><code>Get-FileHash .\SaniPaste-v1.0.0-setup.exe -Algorithm SHA256
+Get-FileHash .\SaniPaste-v1.0.0-win64.zip -Algorithm SHA256
+Get-Content .\SaniPaste-v1.0.0-SHA256SUMS.txt</code></pre>
+<ol>
+<li>The hash from <code>Get-FileHash</code> must match the line for that file in <code>SaniPaste-v1.0.0-SHA256SUMS.txt</code>. The comparison ignores letter case. If the hashes differ, delete the download and get it again from the release page.</li>
+</ol>
+<p>On the SmartScreen window, <strong>More info</strong> shows the program name. <strong>Run anyway</strong> starts it. Do that only after the hash matches.</p>
+<h2 id="silent-install">Silent install</h2>
+<p><code>SaniPaste-v1.0.0-setup.exe /S</code> installs for the current user. <code>/ALLUSERS</code> installs for everyone. <code>/DESKTOP</code> adds the desktop shortcut. <code>/D=C:\path</code> chooses the folder on a new install. <code>uninstall.exe /S</code> uninstalls.</p>
+<p>Next: <a href="checking.html">Checking the clipboard</a></p>
+</main>
+</body>
+</html>

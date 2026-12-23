@@ -79,7 +79,8 @@ enum ControlId : int {
     IDC_SET_MARKDOWN = 3102,
     IDC_SET_SAVE = 3103,
     IDC_SET_INI = 3104,
-    IDC_SET_STATUS = 3105
+    IDC_SET_STATUS = 3105,
+    IDC_SET_THEME = 3106
 };
 
 HINSTANCE g_inst = nullptr;
@@ -95,6 +96,10 @@ HMODULE g_msftedit = nullptr;
 bool g_tray_v4 = false;
 bool g_busy = false;
 std::filesystem::path g_ini;
+ThemeChoice g_theme = ThemeChoice::System;
+bool g_dark = false;
+HBRUSH g_window_brush = nullptr;
+HBRUSH g_field_brush = nullptr;
 
 static_assert(sizeof(wchar_t) == sizeof(char16_t), "SaniPaste expects a UTF-16 wchar_t");
 
@@ -138,6 +143,8 @@ struct SettingsState {
     HWND edit_ini = nullptr;
     HWND close_btn = nullptr;
     HWND status = nullptr;
+    HWND theme_label = nullptr;
+    HWND theme = nullptr;
 };
 
 struct BusyFlag {
@@ -380,9 +387,202 @@ void ShowAbout() {
                         L"into normal spaces. Replacing punctuation and stripping markdown are "
                         L"choices, in the check window and in sanipaste.ini.\n\n"
                         L"Help opens the user guide, docs\\index.html next to the program.\n\n"
-                        L"SaniPaste does not write to the registry.\n\nSettings file:\n";
+                        L"SaniPaste does not write to the registry.\n\n"
+                        L"Copyright (C) 2026 PrimeCrew Software.\n"
+                        L"This program comes with ABSOLUTELY NO WARRANTY.\n"
+                        L"Licensed under the GNU GPL v3 or later. See LICENSE.\n\n"
+                        L"Settings file:\n";
     text += g_ini.wstring();
     Info(g_tray, text);
+}
+
+COLORREF WindowColor() {
+    return g_dark ? RGB(32, 32, 32) : RGB(255, 255, 255);
+}
+
+COLORREF FieldColor() {
+    return g_dark ? RGB(24, 24, 24) : RGB(255, 255, 255);
+}
+
+COLORREF TextColor() {
+    return g_dark ? RGB(240, 240, 240) : RGB(20, 20, 20);
+}
+
+void EnsureThemeBrushes() {
+    if (g_window_brush) {
+        DeleteObject(g_window_brush);
+    }
+    if (g_field_brush) {
+        DeleteObject(g_field_brush);
+    }
+    g_window_brush = CreateSolidBrush(WindowColor());
+    g_field_brush = CreateSolidBrush(FieldColor());
+}
+
+bool WindowsAppsUseDark() {
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", 0,
+                      KEY_QUERY_VALUE, &key) != ERROR_SUCCESS) {
+        return false;
+    }
+    DWORD value = 1;
+    DWORD size = sizeof(value);
+    DWORD type = 0;
+    const LSTATUS status =
+        RegQueryValueExW(key, L"AppsUseLightTheme", nullptr, &type, reinterpret_cast<BYTE*>(&value), &size);
+    RegCloseKey(key);
+    return status == ERROR_SUCCESS && type == REG_DWORD && value == 0;
+}
+
+bool ThemeIsDark(ThemeChoice theme) {
+    if (theme == ThemeChoice::Dark) {
+        return true;
+    }
+    if (theme == ThemeChoice::Light) {
+        return false;
+    }
+    return WindowsAppsUseDark();
+}
+
+DWORD WindowsBuild() {
+    using RtlGetVersionFn = LONG(WINAPI*)(OSVERSIONINFOW*);
+    HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+    if (!ntdll) {
+        return 0;
+    }
+    FARPROC proc = GetProcAddress(ntdll, "RtlGetVersion");
+    RtlGetVersionFn get_version = nullptr;
+    if (proc) {
+        std::memcpy(&get_version, &proc, sizeof(get_version));
+    }
+    if (!get_version) {
+        return 0;
+    }
+    OSVERSIONINFOW info{};
+    info.dwOSVersionInfoSize = sizeof(info);
+    if (get_version(&info) != 0) {
+        return 0;
+    }
+    return info.dwBuildNumber;
+}
+
+template <typename Fn>
+Fn LoadProc(HMODULE module, const char* name) {
+    Fn fn = nullptr;
+    if (!module) {
+        return fn;
+    }
+    FARPROC proc = GetProcAddress(module, name);
+    if (proc) {
+        std::memcpy(&fn, &proc, sizeof(fn));
+    }
+    return fn;
+}
+
+void ApplyMenuTheme() {
+    // uxtheme ordinals are undocumented. They are widely used for dark menus
+    // and this call is skipped when the entry is missing.
+    HMODULE uxtheme = LoadLibraryW(L"uxtheme.dll");
+    if (!uxtheme) {
+        return;
+    }
+    const DWORD build = WindowsBuild();
+    if (build >= 18362) {
+        using SetPreferredAppMode = int(WINAPI*)(int);
+        using FlushMenuThemes = void(WINAPI*)();
+        auto set_mode = LoadProc<SetPreferredAppMode>(uxtheme, MAKEINTRESOURCEA(135));
+        auto flush = LoadProc<FlushMenuThemes>(uxtheme, MAKEINTRESOURCEA(136));
+        if (set_mode) {
+            int mode = 1;  // AllowDark: follow the system
+            if (g_theme == ThemeChoice::Dark) {
+                mode = 2;
+            } else if (g_theme == ThemeChoice::Light) {
+                mode = 3;
+            }
+            set_mode(mode);
+        }
+        if (flush) {
+            flush();
+        }
+    } else if (build >= 17763) {
+        using AllowDarkModeForApp = BOOL(WINAPI*)(BOOL);
+        auto allow = LoadProc<AllowDarkModeForApp>(uxtheme, MAKEINTRESOURCEA(135));
+        if (allow) {
+            allow(g_dark ? TRUE : FALSE);
+        }
+    }
+    FreeLibrary(uxtheme);
+}
+
+void ApplyTitleBar(HWND hwnd) {
+    if (!hwnd) {
+        return;
+    }
+    HMODULE dwm = LoadLibraryW(L"dwmapi.dll");
+    if (dwm) {
+        using DwmSet = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
+        auto set_attr = LoadProc<DwmSet>(dwm, "DwmSetWindowAttribute");
+        if (set_attr) {
+            const BOOL dark = g_dark ? TRUE : FALSE;
+            if (FAILED(set_attr(hwnd, 20, &dark, sizeof(dark)))) {
+                set_attr(hwnd, 19, &dark, sizeof(dark));
+            }
+        }
+        FreeLibrary(dwm);
+    }
+    HMODULE uxtheme = LoadLibraryW(L"uxtheme.dll");
+    if (uxtheme) {
+        using AllowDark = BOOL(WINAPI*)(HWND, BOOL);
+        auto allow = LoadProc<AllowDark>(uxtheme, MAKEINTRESOURCEA(133));
+        if (allow) {
+            allow(hwnd, g_dark ? TRUE : FALSE);
+        }
+        FreeLibrary(uxtheme);
+    }
+}
+
+BOOL CALLBACK ThemeChildProc(HWND child, LPARAM) {
+    HMODULE uxtheme = LoadLibraryW(L"uxtheme.dll");
+    if (uxtheme) {
+        using SetTheme = HRESULT(WINAPI*)(HWND, LPCWSTR, LPCWSTR);
+        auto set_theme = LoadProc<SetTheme>(uxtheme, "SetWindowTheme");
+        if (set_theme) {
+            set_theme(child, g_dark ? L"DarkMode_Explorer" : L"Explorer", nullptr);
+        }
+        using AllowDark = BOOL(WINAPI*)(HWND, BOOL);
+        auto allow = LoadProc<AllowDark>(uxtheme, MAKEINTRESOURCEA(133));
+        if (allow) {
+            allow(child, g_dark ? TRUE : FALSE);
+        }
+        FreeLibrary(uxtheme);
+    }
+    InvalidateRect(child, nullptr, TRUE);
+    return TRUE;
+}
+
+void ApplyWindowTheme(HWND hwnd) {
+    if (!hwnd || !IsWindow(hwnd)) {
+        return;
+    }
+    ApplyTitleBar(hwnd);
+    EnumChildWindows(hwnd, ThemeChildProc, 0);
+    InvalidateRect(hwnd, nullptr, TRUE);
+}
+
+LRESULT ThemeCtlColor(HDC hdc, bool field) {
+    SetTextColor(hdc, TextColor());
+    SetBkColor(hdc, field ? FieldColor() : WindowColor());
+    SetBkMode(hdc, OPAQUE);
+    return reinterpret_cast<LRESULT>(field ? g_field_brush : g_window_brush);
+}
+
+void ApplyAppearance() {
+    g_dark = ThemeIsDark(g_theme);
+    EnsureThemeBrushes();
+    ApplyMenuTheme();
+    ApplyWindowTheme(g_tray);
+    ApplyWindowTheme(g_report);
+    ApplyWindowTheme(g_settings);
 }
 
 COLORREF KindColor(IssueKind kind) {
@@ -447,11 +647,13 @@ void FillPreview(ReportState* state) {
     }
     const std::wstring wide = ToWide(state->display.text);
     SendMessageW(state->edit, EM_EXLIMITTEXT, 0, kPreviewLimit);
-    SendMessageW(state->edit, EM_SETBKGNDCOLOR, 0, RGB(255, 255, 255));
+    SendMessageW(state->edit, EM_SETBKGNDCOLOR, 0, FieldColor());
     SendMessageW(state->edit, WM_SETTEXT, 0, reinterpret_cast<LPARAM>(wide.c_str()));
     CHARFORMAT2W font{};
     font.cbSize = sizeof(font);
-    font.dwMask = CFM_FACE | CFM_SIZE;
+    font.dwMask = CFM_FACE | CFM_SIZE | CFM_COLOR;
+    font.dwEffects = 0;
+    font.crTextColor = TextColor();
     font.yHeight = 11 * 20;
     wcsncpy(font.szFaceName, L"Consolas", LF_FACESIZE - 1);
     font.szFaceName[LF_FACESIZE - 1] = L'\0';
@@ -763,6 +965,7 @@ LRESULT CALLBACK ReportProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             state->status = Child(hwnd, L"STATIC", L"", wrap_style, 0, IDC_STATUS);
             SendMessageW(hwnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(g_icon_big));
             SendMessageW(hwnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(g_icon_small));
+            ApplyWindowTheme(hwnd);
             RebuildReportFonts(state);
             try {
                 PopulateReport(hwnd, state);
@@ -775,6 +978,19 @@ LRESULT CALLBACK ReportProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_SIZE:
             LayoutReport(hwnd);
             return 0;
+        case WM_ERASEBKGND: {
+            RECT client{};
+            GetClientRect(hwnd, &client);
+            FillRect(reinterpret_cast<HDC>(wp), &client, g_window_brush ? g_window_brush : GetSysColorBrush(COLOR_WINDOW));
+            return 1;
+        }
+        case WM_CTLCOLORSTATIC:
+        case WM_CTLCOLORBTN:
+        case WM_CTLCOLORDLG:
+            return ThemeCtlColor(reinterpret_cast<HDC>(wp), false);
+        case WM_CTLCOLORLISTBOX:
+        case WM_CTLCOLOREDIT:
+            return ThemeCtlColor(reinterpret_cast<HDC>(wp), true);
         case WM_DPICHANGED: {
             if (!state) {
                 break;
@@ -854,6 +1070,15 @@ void LoadSettingChecks(SettingsState* state) {
     const Config cfg = LoadOrCreateConfig(g_ini, error);
     SetChecked(state->chk_typo, cfg.replace_typographic);
     SetChecked(state->chk_md, cfg.strip_markdown);
+    if (state->theme) {
+        int index = 0;
+        if (cfg.theme == ThemeChoice::Light) {
+            index = 1;
+        } else if (cfg.theme == ThemeChoice::Dark) {
+            index = 2;
+        }
+        SendMessageW(state->theme, CB_SETCURSEL, static_cast<WPARAM>(index), 0);
+    }
     if (!error.empty() && state->status) {
         SetWindowTextW(state->status, ToWide(error).c_str());
     }
@@ -882,6 +1107,11 @@ void LayoutSettings(HWND hwnd) {
     place(state->chk_typo, MulDiv(22, dpi, 96));
     place(state->chk_md, MulDiv(22, dpi, 96));
     y += MulDiv(6, dpi, 96);
+    place(state->theme_label, MulDiv(18, dpi, 96));
+    if (state->theme) {
+        MoveWindow(state->theme, pad, y, width, MulDiv(120, dpi, 96), TRUE);
+    }
+    y += MulDiv(28, dpi, 96);
     place(state->path_label, MulDiv(18, dpi, 96));
     place(state->path, MulDiv(18, dpi, 96));
     const int button_h = MulDiv(28, dpi, 96);
@@ -924,6 +1154,12 @@ LRESULT CALLBACK SettingsProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                                     IDC_SET_TYPO);
             state->chk_md = Child(hwnd, L"BUTTON", L"Strip leftover markdown", BS_AUTOCHECKBOX | WS_TABSTOP, 0,
                                   IDC_SET_MARKDOWN);
+            state->theme_label = Child(hwnd, L"STATIC", L"Theme", SS_LEFT | SS_NOPREFIX, 0, 0);
+            state->theme = Child(hwnd, L"COMBOBOX", L"",
+                                 CBS_DROPDOWNLIST | CBS_HASSTRINGS | WS_TABSTOP | WS_VSCROLL, 0, IDC_SET_THEME);
+            SendMessageW(state->theme, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"System"));
+            SendMessageW(state->theme, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Light"));
+            SendMessageW(state->theme, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Dark"));
             state->path_label = Child(hwnd, L"STATIC", L"Settings file", SS_LEFT | SS_NOPREFIX, 0, 0);
             state->path = Child(hwnd, L"STATIC", g_ini.wstring().c_str(), SS_LEFT | SS_NOPREFIX | SS_PATHELLIPSIS, 0, 0);
             state->save = Child(hwnd, L"BUTTON", L"&Save", WS_TABSTOP | BS_DEFPUSHBUTTON, 0, IDC_SET_SAVE);
@@ -935,6 +1171,8 @@ LRESULT CALLBACK SettingsProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             ApplyFont(state->intro2, state->font);
             ApplyFont(state->chk_typo, state->font);
             ApplyFont(state->chk_md, state->font);
+            ApplyFont(state->theme_label, state->font);
+            ApplyFont(state->theme, state->font);
             ApplyFont(state->path_label, state->font);
             ApplyFont(state->path, state->font);
             ApplyFont(state->save, state->font);
@@ -944,12 +1182,26 @@ LRESULT CALLBACK SettingsProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             LoadSettingChecks(state);
             SendMessageW(hwnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(g_icon_big));
             SendMessageW(hwnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(g_icon_small));
-            CenterClient(hwnd, MulDiv(560, state->dpi, 96), MulDiv(300, state->dpi, 96));
+            ApplyWindowTheme(hwnd);
+            CenterClient(hwnd, MulDiv(560, state->dpi, 96), MulDiv(380, state->dpi, 96));
             return 0;
         }
         case WM_SIZE:
             LayoutSettings(hwnd);
             return 0;
+        case WM_ERASEBKGND: {
+            RECT client{};
+            GetClientRect(hwnd, &client);
+            FillRect(reinterpret_cast<HDC>(wp), &client, g_window_brush ? g_window_brush : GetSysColorBrush(COLOR_WINDOW));
+            return 1;
+        }
+        case WM_CTLCOLORSTATIC:
+        case WM_CTLCOLORBTN:
+        case WM_CTLCOLORDLG:
+            return ThemeCtlColor(reinterpret_cast<HDC>(wp), false);
+        case WM_CTLCOLORLISTBOX:
+        case WM_CTLCOLOREDIT:
+            return ThemeCtlColor(reinterpret_cast<HDC>(wp), true);
         case WM_COMMAND: {
             if (!state) {
                 break;
@@ -957,9 +1209,24 @@ LRESULT CALLBACK SettingsProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             const int id = LOWORD(wp);
             if (id == IDC_SET_SAVE) {
                 std::string error;
-                if (!SaveSettings(g_ini, Checked(state->chk_typo), Checked(state->chk_md), error)) {
+                ThemeChoice theme = ThemeChoice::System;
+                const LRESULT selected = SendMessageW(state->theme, CB_GETCURSEL, 0, 0);
+                if (selected == 1) {
+                    theme = ThemeChoice::Light;
+                } else if (selected == 2) {
+                    theme = ThemeChoice::Dark;
+                }
+                if (!SaveSettings(g_ini, Checked(state->chk_typo), Checked(state->chk_md), theme, error)) {
                     SetWindowTextW(state->status, error.empty() ? L"Could not save sanipaste.ini." : ToWide(error).c_str());
                 } else {
+                    g_theme = theme;
+                    ApplyAppearance();
+                    if (g_report && IsWindow(g_report)) {
+                        auto* report = reinterpret_cast<ReportState*>(GetWindowLongPtrW(g_report, GWLP_USERDATA));
+                        if (report) {
+                            FillPreview(report);
+                        }
+                    }
                     SetWindowTextW(state->status, L"Saved sanipaste.ini.");
                 }
                 return 0;
@@ -1176,6 +1443,16 @@ LRESULT CALLBACK TrayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         AddTrayIcon(hwnd);
         return 0;
     }
+    if (msg == WM_SETTINGCHANGE && g_theme == ThemeChoice::System) {
+        ApplyAppearance();
+        if (g_report && IsWindow(g_report)) {
+            auto* report = reinterpret_cast<ReportState*>(GetWindowLongPtrW(g_report, GWLP_USERDATA));
+            if (report) {
+                FillPreview(report);
+            }
+        }
+        return 0;
+    }
     switch (msg) {
         case WM_COMMAND:
             switch (LOWORD(wp)) {
@@ -1288,7 +1565,9 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int) {
 
     g_ini = IniPath();
     std::string ini_error;
-    LoadOrCreateConfig(g_ini, ini_error);
+    const Config startup = LoadOrCreateConfig(g_ini, ini_error);
+    g_theme = startup.theme;
+    ApplyAppearance();
 
     const int small = GetSystemMetrics(SM_CXSMICON);
     const int big = GetSystemMetrics(SM_CXICON);
@@ -1322,6 +1601,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int) {
         CloseHandle(mutex);
         return 1;
     }
+    ApplyWindowTheme(g_tray);
     if (!ini_error.empty()) {
         Warn(g_tray, ToWide(ini_error));
     }

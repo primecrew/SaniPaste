@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Whitelist – SaniPaste</title>
+<style>
+body { margin: 0 auto; max-width: 60em; padding: 1.5em 2em 3em; font: 1.05em/1.55 "Segoe UI", system-ui, sans-serif; color: #111; background: #fff; }
+h1, h2, h3 { line-height: 1.25; margin: 1.4em 0 .5em; }
+h1 { font-size: 1.9em; margin-top: .4em; }
+h2 { font-size: 1.4em; border-bottom: 2px solid #111; padding-bottom: .15em; }
+a { color: #0645ad; text-decoration: underline; }
+a:visited { color: #4b2a85; }
+a:focus { outline: 3px solid #111; outline-offset: 2px; }
+code { font-family: Consolas, "Cascadia Mono", monospace; background: #eee; padding: 0 .25em; border-radius: 3px; }
+pre { background: #f2f2f2; border: 1px solid #555; padding: .8em 1em; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+img { max-width: 100%; height: auto; border: 1px solid #555; }
+table { border-collapse: collapse; margin: 1em 0; }
+th, td { border: 1px solid #555; padding: .35em .7em; text-align: left; vertical-align: top; }
+th { background: #e8e8e8; }
+.swatch { display: inline-block; width: 1.1em; height: 1.1em; border: 1px solid #333; vertical-align: -0.15em; margin-right: .35em; }
+.swatch-pink { background: #ffbaba; }
+.swatch-amber { background: #ffd666; }
+.swatch-blue { background: #bad6ff; }
+.swatch-orange { background: #ffcc99; }
+@media (prefers-color-scheme: dark) {
+  body { color: #f2f2f2; background: #111; }
+  h2 { border-color: #f2f2f2; }
+  a { color: #8cb4ff; } a:visited { color: #c9a8ff; } a:focus { outline-color: #ffd400; }
+  code { background: #2a2a2a; } pre { background: #1c1c1c; border-color: #888; }
+  th { background: #262626; } th, td, img { border-color: #888; }
+  .swatch { border-color: #ddd; }
+  .swatch-pink { background: #ffbaba; }
+  .swatch-amber { background: #ffd666; }
+  .swatch-blue { background: #bad6ff; }
+  .swatch-orange { background: #ffcc99; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1 id="whitelist">Whitelist</h1>
+<p><a href="index.html">Back to the guide</a></p>
+<p>Characters on the whitelist are left alone. They are not flagged, and cleaning does not change them. The whitelist starts empty.</p>
+<p>Open the file with <strong>Edit whitelist file...</strong> on the tray menu, or <strong>Edit whitelist...</strong> in Settings. Put one entry on each line under <code>[Whitelist]</code>. A line that starts with <code>;</code> or <code>#</code> is a comment.</p>
+<h2 id="three-ways-to-name-a-character">Three ways to name a character</h2>
+<h3 id="the-character-itself">The character itself</h3>
+<p>Type the character, or paste it. Save the file as UTF-8 if the character is not on the keyboard.</p>
+<pre><code>—
+•</code></pre>
+<p>A quoted single character, such as <code>&#x27;-&#x27;</code> or <code>&quot;-&quot;</code>, also works.</p>
+<h3 id="a-unicode-code">A Unicode code</h3>
+<p><code>U+2014</code> is an em dash. <code>0x2014</code> and <code>\u2014</code> are the same character. Letter case does not matter.</p>
+<pre><code>U+2014
+0x00A0
+\u200B</code></pre>
+<h3 id="a-windows-alt-code">A Windows Alt code</h3>
+<p>A Windows Alt code is four digits with a leading zero. These are the Alt+0xxx codes from Windows-1252. They are not Unicode values.</p>
+<table><thead><tr><th>Entry</th><th>Character</th></tr></thead><tbody>
+<tr><td><code>0149</code></td><td>bullet, U+2022</td></tr>
+<tr><td><code>0151</code></td><td>em dash, U+2014</td></tr>
+<tr><td><code>0152</code></td><td>small tilde, U+02DC</td></tr>
+<tr><td><code>0160</code></td><td>S with caron, U+0160</td></tr>
+</tbody></table>
+<p><code>Alt+0151</code> is the same as <code>0151</code>.</p>
+<p><code>151</code> is rejected. The leading zero is required, so the entry cannot be confused with a different number. Codes run from <code>0000</code> to <code>0255</code>.</p>
+<h2 id="what-the-whitelist-does-not-do">What the whitelist does not do</h2>
+<ul>
+<li>It does not turn cleaning off for other characters.</li>
+<li>It does not hide markdown that happens to sit next to a whitelisted character. <code>**</code> + an em dash + <code>**</code> can still be flagged as markdown if the dash is whitelisted. The dash itself is left unchanged.</li>
+<li>It does not accept a word, a range, or two characters on one line.</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<p>Keep em dashes, and still flag other punctuation:</p>
+<pre><code>[Whitelist]
+U+2014</code></pre>
+<p>Keep no-break spaces that you inserted on purpose:</p>
+<pre><code>[Whitelist]
+U+00A0</code></pre>
+<p>Keep bullets typed with Alt+0149:</p>
+<pre><code>[Whitelist]
+0149</code></pre>
+<p>The default file includes these as comments. Remove the semicolon to use one.</p>
+<h2 id="if-a-line-is-rejected">If a line is rejected</h2>
+<p>The check window lists a note, for example that <code>151</code> needs a leading zero, or that a line is not a character, a Unicode code, or an Alt code. Fix the line and check again. Other valid lines are still used.</p>
+<p>Next: <a href="troubleshooting.html">Troubleshooting and FAQ</a></p>
+</main>
+</body>
+</html>

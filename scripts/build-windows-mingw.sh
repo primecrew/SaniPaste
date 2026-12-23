@@ -18,7 +18,7 @@ mkdir -p build-mingw dist
     src/unicode.cpp src/analyze.cpp src/config.cpp src/winmain.cpp \
     build-mingw/app.res \
     -static -static-libgcc -static-libstdc++ -mwindows \
-    -lcomctl32 -lshell32 -luser32 -lgdi32 \
+    -lcomctl32 -lshell32 -luser32 -lgdi32 -ladvapi32 \
     -o dist/SaniPaste.exe
 
 echo "Built dist/SaniPaste.exe"

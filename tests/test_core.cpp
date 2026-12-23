@@ -438,12 +438,23 @@ void TestConfig() {
     CHECK(ini.find("\n0151") == std::string::npos);
     CHECK(ini.find("ReplaceTypographic=0") != std::string::npos);
     CHECK(ini.find("StripMarkdown=0") != std::string::npos);
+    CHECK(ini.find("Theme=System") != std::string::npos);
 
     const Config defaults = ParseConfigBytes(ini);
     CHECK(defaults.warnings.empty());
     CHECK(!defaults.replace_typographic);
     CHECK(!defaults.strip_markdown);
+    CHECK(defaults.theme == ThemeChoice::System);
     CHECK(defaults.whitelist.empty());
+
+    const Config dark = ParseConfigBytes("[Settings]\nTheme=dark\n");
+    CHECK(dark.theme == ThemeChoice::Dark);
+    CHECK(dark.warnings.empty());
+    const Config light = ParseConfigBytes("[Settings]\nTheme=LIGHT\n");
+    CHECK(light.theme == ThemeChoice::Light);
+    const Config bad_theme = ParseConfigBytes("[Settings]\nTheme=Blue\n");
+    CHECK(bad_theme.theme == ThemeChoice::System);
+    CHECK(!bad_theme.warnings.empty());
 
     const char* custom =
         "[Settings]\r\n"
@@ -504,7 +515,7 @@ void TestConfig() {
     CHECK(again.whitelist.empty());
 
     std::string save_error;
-    CHECK(SaveSettings(path, true, false, save_error));
+    CHECK(SaveSettings(path, true, false, ThemeChoice::System, save_error));
     CHECK(save_error.empty());
     Config saved = LoadConfig(path, save_error);
     CHECK(save_error.empty());
@@ -514,10 +525,11 @@ void TestConfig() {
     CHECK(saved.warnings.empty());
 
     // A second save must not duplicate the keys, and comments stay.
-    CHECK(SaveSettings(path, true, true, save_error));
+    CHECK(SaveSettings(path, true, true, ThemeChoice::Dark, save_error));
     saved = LoadConfig(path, save_error);
     CHECK(saved.replace_typographic);
     CHECK(saved.strip_markdown);
+    CHECK(saved.theme == ThemeChoice::Dark);
     std::string bytes;
     {
         std::ifstream in(path, std::ios::binary);
@@ -525,6 +537,7 @@ void TestConfig() {
     }
     CHECK(bytes.find("ReplaceTypographic=1") != std::string::npos);
     CHECK(bytes.find("StripMarkdown=1") != std::string::npos);
+    CHECK(bytes.find("Theme=Dark") != std::string::npos);
     const auto first = bytes.find("ReplaceTypographic=");
     const auto second = bytes.find("ReplaceTypographic=", first + 1);
     CHECK(second == std::string::npos);
@@ -536,10 +549,11 @@ void TestConfig() {
         std::ofstream out(custom_path, std::ios::binary);
         out << custom;
     }
-    CHECK(SaveSettings(custom_path, false, false, save_error));
+    CHECK(SaveSettings(custom_path, false, false, ThemeChoice::Light, save_error));
     Config round = LoadConfig(custom_path, save_error);
     CHECK(!round.replace_typographic);
     CHECK(!round.strip_markdown);
+    CHECK(round.theme == ThemeChoice::Light);
     CHECK(round.whitelist.size() == 2);
     std::ifstream in(custom_path, std::ios::binary);
     std::string custom_bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());

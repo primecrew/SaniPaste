@@ -11,7 +11,7 @@
 ; - No splash screen
 ; - sanipaste.ini stays next to the exe. Setup does not write an ".installed" marker
 ;   and does not send settings to %APPDATA%. The per-user folder is writable.
-; - Uninstall removes the program, the guide, and the shortcuts. sanipaste.ini is kept.
+; - Uninstall removes the program, the guide, LICENSE, COPYRIGHT, and the shortcuts. sanipaste.ini is kept.
 ;   The PrimeCrew Software Start Menu folder is removed only when it is empty.
 ; Silent: setup.exe /S [/ALLUSERS] [/DESKTOP] [/D=path]   uninstall.exe /S [/ALLUSERS]
 
@@ -292,11 +292,17 @@ Section "${APP_NAME} (required)" SecApp
   SetOutPath "$INSTDIR"
   File "/oname=${APP_EXE}" "${EXE_PATH}"
   File "/oname=README.md" "${SRC_DIR}\README.md"
+  File "/oname=LICENSE" "${SRC_DIR}\LICENSE"
+  File "/oname=COPYRIGHT" "${SRC_DIR}\COPYRIGHT"
   !insertmacro RemoveGuide
   SetOutPath "$INSTDIR\docs"
   File "${DOCS_DIR}\*.html"
   SetOutPath "$INSTDIR\docs\images"
   File "${DOCS_DIR}\images\*.png"
+  ; README.md shows these screenshots. The offline guide does not have to embed them.
+  File "/oname=guide-light.png" "${SRC_DIR}\docs\images\guide-light.png"
+  File "/oname=guide-dark.png" "${SRC_DIR}\docs\images\guide-dark.png"
+  File "/oname=tray-menu-dark.png" "${SRC_DIR}\docs\images\tray-menu-dark.png"
   SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
@@ -468,7 +474,7 @@ Function .onInit
 FunctionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecApp} "The program, the readme, and the offline user guide."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecApp} "The program, the readme, the license, and the offline user guide."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecStart} "A shortcut in the Start Menu, under ${PUBLISHER}."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "A shortcut on the desktop."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
@@ -492,6 +498,8 @@ Section "un.${APP_NAME}" UnSecApp
   Delete "$DESKTOP\${APP_NAME}.lnk"
   Delete "$INSTDIR\${APP_EXE}"
   Delete "$INSTDIR\README.md"
+  Delete "$INSTDIR\LICENSE"
+  Delete "$INSTDIR\COPYRIGHT"
   !insertmacro RemoveGuide
   Delete "$INSTDIR\uninstall.exe"
   ; sanipaste.ini stays. RMDir removes the folder only when nothing else is left.
