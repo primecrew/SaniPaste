@@ -25,6 +25,7 @@ th { background: #e8e8e8; }
 .swatch-amber { background: #ffd666; }
 .swatch-blue { background: #bad6ff; }
 .swatch-orange { background: #ffcc99; }
+.swatch-teal { background: #9ee3d4; }
 @media (prefers-color-scheme: dark) {
   body { color: #f2f2f2; background: #111; }
   h2 { border-color: #f2f2f2; }
@@ -36,6 +37,7 @@ th { background: #e8e8e8; }
   .swatch-amber { background: #ffd666; }
   .swatch-blue { background: #bad6ff; }
   .swatch-orange { background: #ffcc99; }
+  .swatch-teal { background: #9ee3d4; }
 }
 </style>
 </head>
@@ -47,32 +49,35 @@ th { background: #e8e8e8; }
 <p>The check window shows the original text. <strong>Copy cleaned text</strong> puts a cleaned copy on the clipboard. <strong>Close</strong> leaves the clipboard as it was.</p>
 <p>A clean that actually changes the text replaces the clipboard with plain text. HTML and RTF formatting are not kept. A clean that would not change the text leaves the clipboard, including any rich formatting, as it is.</p>
 <h2 id="what-cleaning-always-does">What cleaning always does</h2>
-<p>Whether or not the two optional boxes are checked, <strong>Copy cleaned text</strong>:</p>
+<p>Whether or not the optional boxes are checked, <strong>Copy cleaned text</strong>:</p>
 <ul>
 <li>removes invisible characters, except characters on the <a href="whitelist.html">whitelist</a></li>
 <li>turns U+2028 and U+2029 into a newline</li>
 <li>turns unusual spaces into a normal space</li>
 </ul>
 <p>The status line says so: cleaning always removes invisible characters and turns unusual spaces into normal spaces.</p>
-<h2 id="the-two-optional-cleans">The two optional cleans</h2>
-<p>Both start off, unless you change the defaults in <a href="settings.html">Settings</a>. Changing a box in the check window affects that clean only. It does not save the choice.</p>
+<h2 id="the-optional-cleans">The optional cleans</h2>
+<p><strong>Also replace typographic punctuation</strong> and <strong>Also strip leftover markdown</strong> start off, unless you change the defaults in <a href="settings.html">Settings</a>. <strong>Also apply custom replacements</strong> starts on, unless you turn that default off. Changing a box in the check window affects that clean only. It does not save the choice.</p>
 <ul>
 <li><strong>Also replace typographic punctuation with plain ASCII (quotes, dashes, ellipsis).</strong> Curly quotes become straight quotes, the dashes and the non-breaking hyphen become <code>-</code>, and an ellipsis becomes three dots.</li>
 <li>**Also strip leftover markdown (<code>**bold**</code>, headings, lists).** Markers are removed and the words stay. Lines inside a fenced code block are kept. The fence lines themselves are removed.</li>
+<li><strong>Also apply custom replacements (e.g. → -&gt; -&gt;).</strong> Each matching rule is replaced once, longest match first. See <a href="replacements.html">Custom replacements</a>. If the box is off, those findings stay in the copied text.</li>
 </ul>
-<p>Example, starting from text that contains a zero-width space, a no-break space, an em dash, and <code>**bold**</code>:</p>
+<p>Custom replacements run on the original text, before the typographic clean. A character that has its own rule is changed by that rule when this box is on. Lines inside a fenced code block are replaced too. A markdown strip still keeps those lines.</p>
+<p>Example, starting from text that contains a zero-width space, a no-break space, an em dash, <code>**bold**</code>, and an arrow:</p>
 <table><thead><tr><th>Choices</th><th>Result</th></tr></thead><tbody>
-<tr><td>Both off</td><td>The zero-width space is gone and the no-break space is a normal space. The em dash and <code>**bold**</code> stay.</td></tr>
+<tr><td>Typographic and markdown off, replacements off</td><td>The zero-width space is gone and the no-break space is a normal space. The em dash, <code>**bold**</code>, and the arrow stay.</td></tr>
 <tr><td>Replace punctuation on</td><td>The same, and the em dash becomes <code>-</code>.</td></tr>
-<tr><td>Strip markdown on</td><td>The same as both off, and <code>**bold**</code> becomes <code>bold</code>.</td></tr>
-<tr><td>Both on</td><td>Invisible characters removed, spaces normalized, em dash replaced, markdown markers removed.</td></tr>
+<tr><td>Strip markdown on</td><td>The same as the first row, and <code>**bold**</code> becomes <code>bold</code>.</td></tr>
+<tr><td>Custom replacements on</td><td>The same as the first row, and the arrow becomes <code>-&gt;</code>.</td></tr>
+<tr><td>All three on</td><td>Invisible characters removed, spaces normalized, em dash replaced, markdown markers removed, arrow replaced.</td></tr>
 </tbody></table>
 <h2 id="restore-original">Restore original</h2>
 <p>After a clean that changed the clipboard, <strong>Restore original</strong> is available. It puts the original plain text back on the clipboard. It does not put HTML or RTF back. If the original clipboard had rich formatting, that formatting is already gone once a clean has replaced the clipboard.</p>
 <p>The check window keeps showing the text from the check. Restore does not re-run the check.</p>
 <h2 id="after-you-paste">After you paste</h2>
 <p>Paste into the other program after <strong>Copy cleaned text</strong>. If the result is not what you wanted, use <strong>Restore original</strong>, then check again. A whitelist change is read the next time you check or open Settings.</p>
-<p>Next: <a href="settings.html">Settings and sanipaste.ini</a></p>
+<p>Next: <a href="replacements.html">Custom replacements</a></p>
 </main>
 </body>
 </html>

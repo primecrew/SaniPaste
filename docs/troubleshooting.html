@@ -25,6 +25,7 @@ th { background: #e8e8e8; }
 .swatch-amber { background: #ffd666; }
 .swatch-blue { background: #bad6ff; }
 .swatch-orange { background: #ffcc99; }
+.swatch-teal { background: #9ee3d4; }
 @media (prefers-color-scheme: dark) {
   body { color: #f2f2f2; background: #111; }
   h2 { border-color: #f2f2f2; }
@@ -36,6 +37,7 @@ th { background: #e8e8e8; }
   .swatch-amber { background: #ffd666; }
   .swatch-blue { background: #bad6ff; }
   .swatch-orange { background: #ffcc99; }
+  .swatch-teal { background: #9ee3d4; }
 }
 </style>
 </head>
@@ -51,6 +53,9 @@ th { background: #e8e8e8; }
 <li><strong>ZWJ and emoji.</strong> U+200D, the zero-width joiner, is flagged and removed. Some emoji are sequences joined with U+200D, such as a family or a profession. Cleaning those sequences can split them into separate emoji. Variation selectors used by ordinary emoji are left alone. If you need to keep a joiner, put U+200D on the <a href="whitelist.html">whitelist</a>.</li>
 <li><strong>Alt codes need a leading zero.</strong> Write <code>0151</code>, not <code>151</code>. <code>Alt+0151</code> is accepted. See <a href="whitelist.html#a-windows-alt-code">Whitelist</a>.</li>
 <li><strong>Markdown false positives.</strong> A line that starts with <code>- </code> or <code>* </code> is treated as a list, even when it is an ordinary sentence. <code>---</code> on its own line is treated as a horizontal rule. <code>__init__</code> is not treated as bold. If a false positive is in the way, leave <strong>Strip leftover markdown</strong> off for that clean.</li>
+<li>**⇐ and ≤ both become <code>&lt;=</code>.** That is the built-in table. Change one rule if you need them to stay different. See <a href="replacements.html#shared-replacements">Custom replacements</a>.</li>
+<li><strong>Custom replacements inside a code fence.</strong> A fenced block still has its arrows and math symbols flagged and replaced. Only the markdown scan skips the inside of a fence.</li>
+<li>**A missing <code>[Replacements]</code> section is not the same as an empty one.** A version 1.0.0 settings file has no section, so SaniPaste uses the built-in rules until Settings saves them. An empty section means no rules, and the built-in table does not come back on the next start.</li>
 </ul>
 <h2 id="the-tray-icon-is-missing">The tray icon is missing</h2>
 <p>On Windows 10 and 11, open the overflow panel on the notification area and drag the SaniPaste icon onto the taskbar. If SaniPaste is not running, start <code>SaniPaste.exe</code> again. A second start says it is already running.</p>
@@ -59,11 +64,13 @@ th { background: #e8e8e8; }
 <h2 id="smartscreen-blocked-the-download">SmartScreen blocked the download</h2>
 <p>The release is unsigned. Check the SHA256 hash, then use <strong>More info</strong> and <strong>Run anyway</strong> if the hash matches. See <a href="getting-started.html#smartscreen-and-sha256">SmartScreen and SHA256</a>.</p>
 <h2 id="the-hash-does-not-match">The hash does not match</h2>
-<p>Delete the file and download it again from the same release as <code>SaniPaste-v1.0.0-SHA256SUMS.txt</code>. Compare the whole hash. A partial download will not match.</p>
+<p>Delete the file and download it again from the same release as <code>SaniPaste-v1.1.0-SHA256SUMS.txt</code>. Compare the whole hash. A partial download will not match.</p>
 <h2 id="settings-will-not-save">Settings will not save</h2>
 <p><code>sanipaste.ini</code> is written next to the exe. The folder has to be writable. A portable copy in a read-only folder cannot save. The per-user install folder, <code>%LOCALAPPDATA%\Programs\SaniPaste</code>, is writable for the user who installed it.</p>
 <h2 id="a-whitelist-line-was-ignored">A whitelist line was ignored</h2>
 <p>The check window lists notes from <code>sanipaste.ini</code>. Common causes: <code>151</code> without the leading zero, two entries on one line, or a code that is not valid. See <a href="whitelist.html">Whitelist</a>.</p>
+<h2 id="a-replacement-line-was-ignored">A replacement line was ignored</h2>
+<p>The check window lists the line number. Common causes: no <code>=</code> on the line, an empty Replace side, or a code such as <code>U+ZZ</code>. A second rule with the same Replace text is skipped, and the first rule stays. See <a href="replacements.html#sanipasteini">Custom replacements</a>.</p>
 <h2 id="the-check-found-markdown-i-did-not-mean">The check found markdown I did not mean</h2>
 <p>Leave <strong>Also strip leftover markdown</strong> off, and copy the cleaned text only if you also want invisible characters and unusual spaces fixed. The words are not changed unless that box is on. See <a href="#known-limits">Known limits</a>.</p>
 <h2 id="an-emoji-broke-after-cleaning">An emoji broke after cleaning</h2>
@@ -83,12 +90,13 @@ th { background: #e8e8e8; }
 <h2 id="can-i-run-it-from-a-usb-stick">Can I run it from a USB stick?</h2>
 <p>Yes, if the folder is writable. Use the portable zip. The first run creates <code>sanipaste.ini</code> beside the exe.</p>
 <h2 id="faq">FAQ</h2>
-<p><strong>What is cleaned even when both boxes are off?</strong> Invisible characters are removed, line and paragraph separators become newlines, and unusual spaces become normal spaces.</p>
+<p><strong>What is cleaned even when the optional boxes are off?</strong> Invisible characters are removed, line and paragraph separators become newlines, and unusual spaces become normal spaces. Custom replacements are on by default. Turn <strong>Also apply custom replacements</strong> off to leave those matches unchanged.</p>
 <p><strong>Do I have to clean every finding?</strong> No. Close the window to leave the clipboard unchanged.</p>
 <p><strong>Can I change the cleaning boxes without saving?</strong> Yes. The boxes in the check window apply to that clean. Settings stores the defaults.</p>
 <p><strong>Why is a normal hyphen not flagged?</strong> Only the typographic dashes and the non-breaking hyphen are in that category. A plain <code>-</code> is left alone, except when it is part of markdown such as a list marker or a horizontal rule.</p>
 <p>**Why was <code>&gt;=</code> not treated as a quote?** A blockquote needs <code>&gt;</code> followed by a space, or <code>&gt;</code> at the end of the line. <code>&gt;=</code> and <code>&gt;5</code> are not quotes.</p>
 <p><strong>Is there a 32-bit build?</strong> The release packages are 64-bit.</p>
+<p>See also <a href="replacements.html">Custom replacements</a>.</p>
 <p>Back to <a href="getting-started.html">Getting started</a>.</p>
 </main>
 </body>

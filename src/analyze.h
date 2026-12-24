@@ -13,7 +13,16 @@ enum class IssueKind {
     Invisible,
     UnusualSpace,
     Typographic,
-    Markdown
+    Markdown,
+    Replacement
+};
+
+// One Outlook-style rule. replace is the text to find. with is the text that
+// replaces it when a clean applies custom replacements. An empty with deletes
+// the matched text.
+struct ReplacementRule {
+    std::u32string replace;
+    std::u32string with;
 };
 
 enum class CharClass {
@@ -30,6 +39,8 @@ struct Finding {
     IssueKind kind = IssueKind::Invisible;
     char32_t codepoint = 0;
     std::string name;
+    std::u32string replace;
+    std::u32string with;
 };
 
 struct Analysis {
@@ -39,6 +50,7 @@ struct Analysis {
 struct CleanOptions {
     bool replace_typographic = false;
     bool strip_markdown = false;
+    bool apply_replacements = false;
 };
 
 // The window refuses clipboard text longer than this. Positions are code points.
@@ -50,14 +62,23 @@ const char* CharacterName(char32_t cp);
 // Empty when cp is not typographic punctuation.
 std::u32string TypographicAscii(char32_t cp);
 
-Analysis AnalyzeText(std::u32string_view text, const std::vector<char32_t>& whitelist);
+// Built-in arrows and math symbols. Curly quotes, dashes, and the ellipsis
+// stay with ReplaceTypographic. Bullet and small tilde are not included.
+std::vector<ReplacementRule> DefaultReplacements();
+
+Analysis AnalyzeText(std::u32string_view text,
+                     const std::vector<char32_t>& whitelist,
+                     const std::vector<ReplacementRule>& replacements = {});
 
 // Always removes invisible characters and maps unusual spaces to U+0020,
-// except characters on the whitelist. Typographic punctuation and markdown
-// change only when the matching option is set. Whitelisted characters stay.
+// except characters on the whitelist. Typographic punctuation, custom
+// replacements, and markdown change only when the matching option is set.
+// Whitelisted characters stay. Custom replacements are a single left-to-right
+// pass, longest match first, and the inserted text is not scanned again.
 std::u32string CleanText(std::u32string_view text,
                          CleanOptions options,
-                         const std::vector<char32_t>& whitelist);
+                         const std::vector<char32_t>& whitelist,
+                         const std::vector<ReplacementRule>& replacements = {});
 
 struct DisplayRange {
     size_t start = 0;  // UTF-16 code unit in DisplayText::text

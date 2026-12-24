@@ -11,8 +11,8 @@
 
 Choose one.
 
-- **Installer** (`SaniPaste-v1.0.0-setup.exe`). **Just for me** is the default and needs no administrator rights. It installs to `%LOCALAPPDATA%\Programs\SaniPaste`. **For everyone** installs to Program Files and asks for permission. The Start Menu shortcut goes in the **PrimeCrew Software** group. A desktop shortcut is optional and off unless you tick it. An update installs over the existing copy and keeps `sanipaste.ini`.
-- **Portable zip** (`SaniPaste-v1.0.0-win64.zip`). Unzip it into a folder you can write to, for example `C:\Apps\SaniPaste`, and run `SaniPaste.exe`. `sanipaste.ini` is created next to the program.
+- **Installer** (`SaniPaste-v1.1.0-setup.exe`). **Just for me** is the default and needs no administrator rights. It installs to `%LOCALAPPDATA%\Programs\SaniPaste`. **For everyone** installs to Program Files and asks for permission. The Start Menu shortcut goes in the **PrimeCrew Software** group. A desktop shortcut is optional and off unless you tick it. An update installs over the existing copy and keeps `sanipaste.ini`.
+- **Portable zip** (`SaniPaste-v1.1.0-win64.zip`). Unzip it into a folder you can write to, for example `C:\Apps\SaniPaste`, and run `SaniPaste.exe`. `sanipaste.ini` is created next to the program.
 
 Both copies keep `sanipaste.ini` next to `SaniPaste.exe`. Setup does not move settings to `%APPDATA%`. If you install for everyone, choose a folder that stays writable, because the program saves settings beside itself.
 
@@ -20,7 +20,7 @@ The release builds are unsigned. See [SmartScreen and SHA256](#smartscreen-and-s
 
 ## First run
 
-Start `SaniPaste.exe`. There is no splash screen. The first run creates `sanipaste.ini` beside the program, with the cleaning choices off, the theme set to System, and an empty whitelist. The commented examples in that file do nothing until you remove the semicolon.
+Start `SaniPaste.exe`. There is no splash screen. The first run creates `sanipaste.ini` beside the program, with the typographic and markdown choices off, custom replacements on, the built-in arrow and math rules, the theme set to System, and an empty whitelist. The commented examples in that file do nothing until you remove the semicolon. An older settings file with no `[Replacements]` section uses those built-in rules until Settings saves the section.
 
 A second copy reports that SaniPaste is already running.
 
@@ -56,21 +56,21 @@ The setup program and `SaniPaste.exe` are not code-signed. Windows SmartScreen m
 
 Check the download before you run it:
 
-1. Download `SaniPaste-v1.0.0-setup.exe` or `SaniPaste-v1.0.0-win64.zip`, and `SaniPaste-v1.0.0-SHA256SUMS.txt`, from the same release.
+1. Download `SaniPaste-v1.1.0-setup.exe` or `SaniPaste-v1.1.0-win64.zip`, and `SaniPaste-v1.1.0-SHA256SUMS.txt`, from the same release.
 2. In PowerShell, in the download folder:
 
 ```
-Get-FileHash .\SaniPaste-v1.0.0-setup.exe -Algorithm SHA256
-Get-FileHash .\SaniPaste-v1.0.0-win64.zip -Algorithm SHA256
-Get-Content .\SaniPaste-v1.0.0-SHA256SUMS.txt
+Get-FileHash .\SaniPaste-v1.1.0-setup.exe -Algorithm SHA256
+Get-FileHash .\SaniPaste-v1.1.0-win64.zip -Algorithm SHA256
+Get-Content .\SaniPaste-v1.1.0-SHA256SUMS.txt
 ```
 
-3. The hash from `Get-FileHash` must match the line for that file in `SaniPaste-v1.0.0-SHA256SUMS.txt`. The comparison ignores letter case. If the hashes differ, delete the download and get it again from the release page.
+3. The hash from `Get-FileHash` must match the line for that file in `SaniPaste-v1.1.0-SHA256SUMS.txt`. The comparison ignores letter case. If the hashes differ, delete the download and get it again from the release page.
 
 On the SmartScreen window, **More info** shows the program name. **Run anyway** starts it. Do that only after the hash matches.
 
 ## Silent install
 
-`SaniPaste-v1.0.0-setup.exe /S` installs for the current user. `/ALLUSERS` installs for everyone. `/DESKTOP` adds the desktop shortcut. `/D=C:\path` chooses the folder on a new install. `uninstall.exe /S` uninstalls.
+`SaniPaste-v1.1.0-setup.exe /S` installs for the current user. `/ALLUSERS` installs for everyone. `/DESKTOP` adds the desktop shortcut. `/D=C:\path` chooses the folder on a new install. `uninstall.exe /S` uninstalls.
 
 Next: [Checking the clipboard](checking.md)

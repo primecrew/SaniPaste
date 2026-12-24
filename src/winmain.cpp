@@ -37,6 +37,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <memory>
@@ -75,12 +76,20 @@ enum ControlId : int {
     IDC_CLEAN = 2105,
     IDC_RESTORE = 2106,
     IDC_STATUS = 2107,
+    IDC_REPLACE = 2108,
     IDC_SET_TYPO = 3101,
     IDC_SET_MARKDOWN = 3102,
     IDC_SET_SAVE = 3103,
     IDC_SET_INI = 3104,
     IDC_SET_STATUS = 3105,
-    IDC_SET_THEME = 3106
+    IDC_SET_THEME = 3106,
+    IDC_SET_APPLY = 3107,
+    IDC_SET_LIST = 3108,
+    IDC_SET_FROM = 3109,
+    IDC_SET_TO = 3110,
+    IDC_SET_ADD = 3111,
+    IDC_SET_REMOVE = 3112,
+    IDC_SET_DEFAULTS = 3113
 };
 
 HINSTANCE g_inst = nullptr;
@@ -107,23 +116,27 @@ struct ReportState {
     std::u32string text;
     std::u16string original16;
     std::vector<char32_t> whitelist;
+    std::vector<ReplacementRule> replacements;
     std::vector<Finding> findings;
     std::vector<std::string> warnings;
     DisplayText display;
     bool replaced = false;
     bool default_typo = false;
     bool default_markdown = false;
+    bool default_replacements = true;
     int dpi = 96;
     HFONT font = nullptr;
     HFONT title_font = nullptr;
     HWND title = nullptr;
     HWND legend1 = nullptr;
     HWND legend2 = nullptr;
+    HWND legend3 = nullptr;
     HWND list = nullptr;
     HWND edit = nullptr;
     HWND always = nullptr;
     HWND chk_typo = nullptr;
     HWND chk_md = nullptr;
+    HWND chk_replace = nullptr;
     HWND clean = nullptr;
     HWND restore = nullptr;
     HWND close_btn = nullptr;
@@ -137,6 +150,18 @@ struct SettingsState {
     HWND intro2 = nullptr;
     HWND chk_typo = nullptr;
     HWND chk_md = nullptr;
+    HWND chk_apply = nullptr;
+    HWND rules_label = nullptr;
+    HWND list = nullptr;
+    HWND from_label = nullptr;
+    HWND from = nullptr;
+    HWND to_label = nullptr;
+    HWND to = nullptr;
+    HWND add = nullptr;
+    HWND remove = nullptr;
+    HWND defaults = nullptr;
+    std::vector<ReplacementRule> rules;
+    bool seeded = false;
     HWND path_label = nullptr;
     HWND path = nullptr;
     HWND save = nullptr;
@@ -576,6 +601,8 @@ LRESULT ThemeCtlColor(HDC hdc, bool field) {
     return reinterpret_cast<LRESULT>(field ? g_field_brush : g_window_brush);
 }
 
+void PaintRuleList(SettingsState* state);
+
 void ApplyAppearance() {
     g_dark = ThemeIsDark(g_theme);
     EnsureThemeBrushes();
@@ -583,6 +610,10 @@ void ApplyAppearance() {
     ApplyWindowTheme(g_tray);
     ApplyWindowTheme(g_report);
     ApplyWindowTheme(g_settings);
+    if (g_settings && IsWindow(g_settings)) {
+        auto* settings = reinterpret_cast<SettingsState*>(GetWindowLongPtrW(g_settings, GWLP_USERDATA));
+        PaintRuleList(settings);
+    }
 }
 
 COLORREF KindColor(IssueKind kind) {
@@ -595,6 +626,8 @@ COLORREF KindColor(IssueKind kind) {
             return RGB(186, 214, 255);
         case IssueKind::Markdown:
             return RGB(255, 204, 153);
+        case IssueKind::Replacement:
+            return RGB(158, 227, 212);
     }
     return RGB(255, 255, 255);
 }
@@ -629,6 +662,7 @@ void PaintHighlights(HWND edit, const DisplayText& display) {
     };
     // Markdown first, then character colors, so a marked character stays visible.
     paint_kind(IssueKind::Markdown);
+    paint_kind(IssueKind::Replacement);
     paint_kind(IssueKind::Typographic);
     paint_kind(IssueKind::UnusualSpace);
     paint_kind(IssueKind::Invisible);
@@ -684,7 +718,8 @@ void OnClean(HWND hwnd, ReportState* state) {
     CleanOptions options;
     options.replace_typographic = Checked(state->chk_typo);
     options.strip_markdown = Checked(state->chk_md);
-    const std::u32string cleaned = CleanText(state->text, options, state->whitelist);
+    options.apply_replacements = Checked(state->chk_replace);
+    const std::u32string cleaned = CleanText(state->text, options, state->whitelist, state->replacements);
     if (cleaned == state->text) {
         SetWindowTextW(state->status,
                        L"Nothing was changed. With these choices the cleaned text matches the clipboard, "
@@ -739,6 +774,7 @@ void LayoutReport(HWND hwnd) {
     y += MulDiv(2, dpi, 96);
     place(state->legend1, MulDiv(18, dpi, 96));
     place(state->legend2, MulDiv(18, dpi, 96));
+    place(state->legend3, MulDiv(18, dpi, 96));
     y += gap;
 
     const int list_top = y;
@@ -746,7 +782,7 @@ void LayoutReport(HWND hwnd) {
     const int button_h = MulDiv(28, dpi, 96);
     const int check_h = MulDiv(22, dpi, 96);
     const int always_h = MulDiv(36, dpi, 96);
-    const int bottom = pad + status_h + MulDiv(4, dpi, 96) + button_h + gap + check_h + check_h +
+    const int bottom = pad + status_h + MulDiv(4, dpi, 96) + button_h + gap + check_h + check_h + check_h +
                        MulDiv(4, dpi, 96) + always_h + gap;
     int list_h = MulDiv(116, dpi, 96);
     int edit_top = list_top + list_h + gap;
@@ -786,6 +822,10 @@ void LayoutReport(HWND hwnd) {
         MoveWindow(state->close_btn, pad + clean_w + bgap + restore_w + bgap, yb, close_w, button_h, TRUE);
     }
     yb -= gap + check_h;
+    if (state->chk_replace) {
+        MoveWindow(state->chk_replace, pad, yb, width, check_h, TRUE);
+    }
+    yb -= check_h;
     if (state->chk_md) {
         MoveWindow(state->chk_md, pad, yb, width, check_h, TRUE);
     }
@@ -811,10 +851,12 @@ void RebuildReportFonts(ReportState* state) {
     ApplyFont(state->title, state->title_font);
     ApplyFont(state->legend1, state->font);
     ApplyFont(state->legend2, state->font);
+    ApplyFont(state->legend3, state->font);
     ApplyFont(state->list, state->font);
     ApplyFont(state->always, state->font);
     ApplyFont(state->chk_typo, state->font);
     ApplyFont(state->chk_md, state->font);
+    ApplyFont(state->chk_replace, state->font);
     ApplyFont(state->clean, state->font);
     ApplyFont(state->restore, state->font);
     ApplyFont(state->close_btn, state->font);
@@ -912,6 +954,7 @@ void PopulateReport(HWND hwnd, ReportState* state) {
 
     SetChecked(state->chk_typo, state->default_typo);
     SetChecked(state->chk_md, state->default_markdown);
+    SetChecked(state->chk_replace, state->default_replacements);
     EnableWindow(state->restore, FALSE);
     std::wstring status = L"Click a row to show it. Nothing changes until you copy a cleaned version.";
     if (!state->warnings.empty()) {
@@ -943,6 +986,8 @@ LRESULT CALLBACK ReportProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                                    static_style, 0, 0);
             state->legend2 = Child(hwnd, L"STATIC",
                                    L"Blue: typographic punctuation.    Orange: leftover markdown.", static_style, 0, 0);
+            state->legend3 = Child(hwnd, L"STATIC", L"Teal: custom replacement, such as an arrow or a math symbol.",
+                                   static_style, 0, 0);
             state->list = Child(hwnd, L"LISTBOX", L"",
                                 LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP | WS_BORDER, 0,
                                 IDC_LIST);
@@ -959,6 +1004,8 @@ LRESULT CALLBACK ReportProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                                     BS_AUTOCHECKBOX | WS_TABSTOP, 0, IDC_TYPO);
             state->chk_md = Child(hwnd, L"BUTTON", L"Also strip leftover markdown (**bold**, headings, lists)",
                                   BS_AUTOCHECKBOX | WS_TABSTOP, 0, IDC_MARKDOWN);
+            state->chk_replace = Child(hwnd, L"BUTTON", L"Also apply custom replacements (e.g. \x2192 -> ->)",
+                                       BS_AUTOCHECKBOX | WS_TABSTOP, 0, IDC_REPLACE);
             state->clean = Child(hwnd, L"BUTTON", L"&Copy cleaned text", WS_TABSTOP | BS_DEFPUSHBUTTON, 0, IDC_CLEAN);
             state->restore = Child(hwnd, L"BUTTON", L"&Restore original", WS_TABSTOP, 0, IDC_RESTORE);
             state->close_btn = Child(hwnd, L"BUTTON", L"Close", WS_TABSTOP, 0, IDCANCEL);
@@ -972,7 +1019,7 @@ LRESULT CALLBACK ReportProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             } catch (const std::bad_alloc&) {
                 SetWindowTextW(state->status, L"Not enough memory to show the clipboard text.");
             }
-            CenterClient(hwnd, MulDiv(880, state->dpi, 96), MulDiv(680, state->dpi, 96));
+            CenterClient(hwnd, MulDiv(880, state->dpi, 96), MulDiv(720, state->dpi, 96));
             return 0;
         }
         case WM_SIZE:
@@ -1065,11 +1112,224 @@ LRESULT CALLBACK ReportProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
+std::wstring RuleText(const std::u32string& text) {
+    if (text.empty()) {
+        return L"(delete)";
+    }
+    std::wstring shown = ToWide(Utf32ToUtf16(text));
+    // A single symbol is also named by code, so the rule stays readable
+    // when the window font has no glyph for it.
+    if (text.size() == 1 && text[0] > 127) {
+        char code[16];
+        std::snprintf(code, sizeof(code), "  U+%04X", static_cast<unsigned>(text[0]));
+        shown += ToWide(code);
+    }
+    return shown;
+}
+
+void PaintRuleList(SettingsState* state) {
+    if (!state || !state->list) {
+        return;
+    }
+    ListView_SetBkColor(state->list, FieldColor());
+    ListView_SetTextBkColor(state->list, FieldColor());
+    ListView_SetTextColor(state->list, TextColor());
+    InvalidateRect(state->list, nullptr, TRUE);
+    HWND header = ListView_GetHeader(state->list);
+    if (header) {
+        InvalidateRect(header, nullptr, TRUE);
+    }
+}
+
+WNDPROC g_header_proc = nullptr;
+
+LRESULT CALLBACK RuleHeaderProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg == WM_PAINT && g_dark) {
+        PAINTSTRUCT ps{};
+        HDC hdc = BeginPaint(hwnd, &ps);
+        RECT client{};
+        GetClientRect(hwnd, &client);
+        FillRect(hdc, &client, g_field_brush ? g_field_brush : GetSysColorBrush(COLOR_WINDOW));
+        SetBkMode(hdc, TRANSPARENT);
+        SetTextColor(hdc, TextColor());
+        HFONT font = reinterpret_cast<HFONT>(SendMessageW(hwnd, WM_GETFONT, 0, 0));
+        HGDIOBJ old_font = font ? SelectObject(hdc, font) : nullptr;
+        HPEN pen = CreatePen(PS_SOLID, 1, RGB(90, 90, 90));
+        HGDIOBJ old_pen = SelectObject(hdc, pen);
+        const int count = Header_GetItemCount(hwnd);
+        for (int i = 0; i < count; ++i) {
+            RECT rc{};
+            if (!Header_GetItemRect(hwnd, i, &rc)) {
+                continue;
+            }
+            wchar_t text[64] = {};
+            HDITEMW item{};
+            item.mask = HDI_TEXT;
+            item.pszText = text;
+            item.cchTextMax = 64;
+            Header_GetItem(hwnd, i, &item);
+            RECT text_rc = rc;
+            text_rc.left += 6;
+            text_rc.right -= 4;
+            DrawTextW(hdc, text, -1, &text_rc, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+            MoveToEx(hdc, rc.right - 1, rc.top, nullptr);
+            LineTo(hdc, rc.right - 1, rc.bottom);
+        }
+        MoveToEx(hdc, client.left, client.bottom - 1, nullptr);
+        LineTo(hdc, client.right, client.bottom - 1);
+        SelectObject(hdc, old_pen);
+        if (old_font) {
+            SelectObject(hdc, old_font);
+        }
+        DeleteObject(pen);
+        EndPaint(hwnd, &ps);
+        return 0;
+    }
+    if (msg == WM_ERASEBKGND && g_dark) {
+        return 1;
+    }
+    return CallWindowProcW(g_header_proc, hwnd, msg, wp, lp);
+}
+
+void HookRuleHeader(HWND list) {
+    HWND header = list ? ListView_GetHeader(list) : nullptr;
+    if (!header || GetPropW(header, L"SaniPasteHeader")) {
+        return;
+    }
+    auto previous = reinterpret_cast<WNDPROC>(
+        SetWindowLongPtrW(header, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(RuleHeaderProc)));
+    if (!g_header_proc) {
+        g_header_proc = previous;
+    }
+    SetPropW(header, L"SaniPasteHeader", reinterpret_cast<HANDLE>(1));
+}
+
+// The stock header stays light. In the dark theme, paint Replace and With
+// with the same field colors as the rows.
+LRESULT PaintRuleHeader(NMCUSTOMDRAW* draw) {
+    if (!draw || !g_dark) {
+        return CDRF_DODEFAULT;
+    }
+    if (draw->dwDrawStage == CDDS_PREPAINT) {
+        return CDRF_NOTIFYITEMDRAW;
+    }
+    if (draw->dwDrawStage != CDDS_ITEMPREPAINT) {
+        return CDRF_DODEFAULT;
+    }
+    RECT rc = draw->rc;
+    FillRect(draw->hdc, &rc, g_field_brush ? g_field_brush : GetSysColorBrush(COLOR_WINDOW));
+    wchar_t text[64] = {};
+    HDITEMW item{};
+    item.mask = HDI_TEXT;
+    item.pszText = text;
+    item.cchTextMax = 64;
+    Header_GetItem(draw->hdr.hwndFrom, static_cast<int>(draw->dwItemSpec), &item);
+    SetBkMode(draw->hdc, TRANSPARENT);
+    SetTextColor(draw->hdc, TextColor());
+    RECT text_rc = rc;
+    text_rc.left += 6;
+    text_rc.right -= 4;
+    DrawTextW(draw->hdc, text, -1, &text_rc, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+    HPEN pen = CreatePen(PS_SOLID, 1, RGB(90, 90, 90));
+    HGDIOBJ old = SelectObject(draw->hdc, pen);
+    MoveToEx(draw->hdc, rc.right - 1, rc.top, nullptr);
+    LineTo(draw->hdc, rc.right - 1, rc.bottom);
+    MoveToEx(draw->hdc, rc.left, rc.bottom - 1, nullptr);
+    LineTo(draw->hdc, rc.right, rc.bottom - 1);
+    SelectObject(draw->hdc, old);
+    DeleteObject(pen);
+    return CDRF_SKIPDEFAULT;
+}
+
+void FillRuleList(SettingsState* state) {
+    if (!state || !state->list) {
+        return;
+    }
+    ListView_DeleteAllItems(state->list);
+    for (size_t i = 0; i < state->rules.size(); ++i) {
+        std::wstring replace = RuleText(state->rules[i].replace);
+        std::wstring with = RuleText(state->rules[i].with);
+        LVITEMW item{};
+        item.mask = LVIF_TEXT;
+        item.iItem = static_cast<int>(i);
+        item.pszText = replace.data();
+        ListView_InsertItem(state->list, &item);
+        ListView_SetItemText(state->list, static_cast<int>(i), 1, with.data());
+    }
+    RECT list_client{};
+    GetClientRect(state->list, &list_client);
+    const int dpi = state->dpi > 0 ? state->dpi : 96;
+    const int list_w = std::max(0, static_cast<int>(list_client.right) - MulDiv(4, dpi, 96));
+    ListView_SetColumnWidth(state->list, 0, list_w / 2);
+    ListView_SetColumnWidth(state->list, 1, list_w - list_w / 2);
+    PaintRuleList(state);
+}
+
+int SelectedRule(SettingsState* state) {
+    if (!state || !state->list) {
+        return -1;
+    }
+    return ListView_GetNextItem(state->list, -1, LVNI_SELECTED);
+}
+
+std::u32string EditText(HWND edit) {
+    if (!edit) {
+        return {};
+    }
+    const int n = GetWindowTextLengthW(edit);
+    if (n <= 0) {
+        return {};
+    }
+    std::wstring wide(static_cast<size_t>(n) + 1, L'\0');
+    GetWindowTextW(edit, wide.data(), n + 1);
+    wide.resize(static_cast<size_t>(n));
+    return Utf16ToUtf32(std::u16string(wide.begin(), wide.end()));
+}
+
+bool ReadRuleEdits(SettingsState* state, ReplacementRule& rule, std::wstring& error) {
+    const std::u32string from = EditText(state->from);
+    const std::u32string to = EditText(state->to);
+    if (from.empty()) {
+        error = L"Replace cannot be empty.";
+        return false;
+    }
+    if (from.size() > 64 || to.size() > 256) {
+        error = L"Replace can be up to 64 characters, and With up to 256.";
+        return false;
+    }
+    // A code such as U+2192 in the Replace box means that character.
+    // Anything else is the literal text, including spaces.
+    std::string why;
+    ReplacementRule parsed;
+    const std::u32string line = FormatReplacementLine(ReplacementRule{from, to});
+    if (!ParseReplacementLine(line, parsed, why)) {
+        error = L"That replacement could not be read.";
+        return false;
+    }
+    rule = std::move(parsed);
+    return true;
+}
+
+void ShowSelectedRule(SettingsState* state) {
+    const int index = SelectedRule(state);
+    if (index < 0 || static_cast<size_t>(index) >= state->rules.size()) {
+        return;
+    }
+    const std::u32string& replace = state->rules[static_cast<size_t>(index)].replace;
+    const std::u32string& with = state->rules[static_cast<size_t>(index)].with;
+    SetWindowTextW(state->from, ToWide(Utf32ToUtf16(replace)).c_str());
+    SetWindowTextW(state->to, ToWide(Utf32ToUtf16(with)).c_str());
+}
+
 void LoadSettingChecks(SettingsState* state) {
     std::string error;
     const Config cfg = LoadOrCreateConfig(g_ini, error);
     SetChecked(state->chk_typo, cfg.replace_typographic);
     SetChecked(state->chk_md, cfg.strip_markdown);
+    SetChecked(state->chk_apply, cfg.apply_replacements);
+    state->rules = cfg.replacements;
+    state->seeded = !cfg.replacements_from_file;
+    FillRuleList(state);
     if (state->theme) {
         int index = 0;
         if (cfg.theme == ThemeChoice::Light) {
@@ -1081,6 +1341,11 @@ void LoadSettingChecks(SettingsState* state) {
     }
     if (!error.empty() && state->status) {
         SetWindowTextW(state->status, ToWide(error).c_str());
+    } else if (state->seeded && state->status) {
+        SetWindowTextW(state->status,
+                       L"The built-in replacements are shown. Save writes them to sanipaste.ini.");
+    } else if (state->status) {
+        SetWindowTextW(state->status, L"Select a rule to edit it. Save writes sanipaste.ini.");
     }
 }
 
@@ -1101,24 +1366,74 @@ void LayoutSettings(HWND hwnd) {
         }
         y += height + MulDiv(4, dpi, 96);
     };
-    place(state->intro1, MulDiv(32, dpi, 96));
-    place(state->intro2, MulDiv(32, dpi, 96));
+    place(state->intro1, MulDiv(22, dpi, 96));
+    place(state->intro2, MulDiv(22, dpi, 96));
     y += MulDiv(4, dpi, 96);
     place(state->chk_typo, MulDiv(22, dpi, 96));
     place(state->chk_md, MulDiv(22, dpi, 96));
-    y += MulDiv(6, dpi, 96);
+    place(state->chk_apply, MulDiv(22, dpi, 96));
+    y += MulDiv(4, dpi, 96);
     place(state->theme_label, MulDiv(18, dpi, 96));
     if (state->theme) {
         MoveWindow(state->theme, pad, y, width, MulDiv(120, dpi, 96), TRUE);
     }
     y += MulDiv(28, dpi, 96);
-    place(state->path_label, MulDiv(18, dpi, 96));
-    place(state->path, MulDiv(18, dpi, 96));
+    place(state->rules_label, MulDiv(18, dpi, 96));
+
     const int button_h = MulDiv(28, dpi, 96);
+    const int status_h = MulDiv(36, dpi, 96);
+    const int path_h = MulDiv(18, dpi, 96);
+    const int edit_h = MulDiv(24, dpi, 96);
+    const int label_w = MulDiv(70, dpi, 96);
+    const int reserved = button_h + MulDiv(8, dpi, 96) + edit_h + MulDiv(6, dpi, 96) + edit_h +
+                         MulDiv(8, dpi, 96) + button_h + MulDiv(8, dpi, 96) + path_h + MulDiv(4, dpi, 96) +
+                         path_h + MulDiv(4, dpi, 96) + button_h + MulDiv(8, dpi, 96) + status_h + pad;
+    int list_h = static_cast<int>(client.bottom) - y - reserved;
+    if (list_h < MulDiv(90, dpi, 96)) {
+        list_h = MulDiv(90, dpi, 96);
+    }
+    if (state->list) {
+        MoveWindow(state->list, pad, y, width, list_h, TRUE);
+        RECT list_client{};
+        GetClientRect(state->list, &list_client);
+        const int list_w = std::max(0, static_cast<int>(list_client.right) - MulDiv(4, dpi, 96));
+        ListView_SetColumnWidth(state->list, 0, list_w / 2);
+        ListView_SetColumnWidth(state->list, 1, list_w - list_w / 2);
+    }
+    y += list_h + MulDiv(8, dpi, 96);
+    if (state->from_label) {
+        MoveWindow(state->from_label, pad, y + MulDiv(4, dpi, 96), label_w, edit_h, TRUE);
+    }
+    if (state->from) {
+        MoveWindow(state->from, pad + label_w, y, width - label_w, edit_h, TRUE);
+    }
+    y += edit_h + MulDiv(6, dpi, 96);
+    if (state->to_label) {
+        MoveWindow(state->to_label, pad, y + MulDiv(4, dpi, 96), label_w, edit_h, TRUE);
+    }
+    if (state->to) {
+        MoveWindow(state->to, pad + label_w, y, width - label_w, edit_h, TRUE);
+    }
+    y += edit_h + MulDiv(8, dpi, 96);
+    const int add_w = MulDiv(120, dpi, 96);
+    const int remove_w = MulDiv(90, dpi, 96);
+    const int defaults_w = MulDiv(140, dpi, 96);
+    const int gap = MulDiv(8, dpi, 96);
+    if (state->add) {
+        MoveWindow(state->add, pad, y, add_w, button_h, TRUE);
+    }
+    if (state->remove) {
+        MoveWindow(state->remove, pad + add_w + gap, y, remove_w, button_h, TRUE);
+    }
+    if (state->defaults) {
+        MoveWindow(state->defaults, pad + add_w + gap + remove_w + gap, y, defaults_w, button_h, TRUE);
+    }
+    y += button_h + MulDiv(8, dpi, 96);
+    place(state->path_label, path_h);
+    place(state->path, path_h);
     const int save_w = MulDiv(90, dpi, 96);
     const int ini_w = MulDiv(150, dpi, 96);
     const int close_w = MulDiv(90, dpi, 96);
-    const int gap = MulDiv(8, dpi, 96);
     if (state->save) {
         MoveWindow(state->save, pad, y, save_w, button_h, TRUE);
     }
@@ -1130,7 +1445,7 @@ void LayoutSettings(HWND hwnd) {
     }
     y += button_h + MulDiv(8, dpi, 96);
     if (state->status) {
-        MoveWindow(state->status, pad, y, width, MulDiv(36, dpi, 96), TRUE);
+        MoveWindow(state->status, pad, y, width, status_h, TRUE);
     }
 }
 
@@ -1154,12 +1469,34 @@ LRESULT CALLBACK SettingsProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                                     IDC_SET_TYPO);
             state->chk_md = Child(hwnd, L"BUTTON", L"Strip leftover markdown", BS_AUTOCHECKBOX | WS_TABSTOP, 0,
                                   IDC_SET_MARKDOWN);
+            state->chk_apply = Child(hwnd, L"BUTTON", L"Apply custom replacements (arrows, math, auto-correct)",
+                                     BS_AUTOCHECKBOX | WS_TABSTOP, 0, IDC_SET_APPLY);
             state->theme_label = Child(hwnd, L"STATIC", L"Theme", SS_LEFT | SS_NOPREFIX, 0, 0);
             state->theme = Child(hwnd, L"COMBOBOX", L"",
                                  CBS_DROPDOWNLIST | CBS_HASSTRINGS | WS_TABSTOP | WS_VSCROLL, 0, IDC_SET_THEME);
             SendMessageW(state->theme, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"System"));
             SendMessageW(state->theme, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Light"));
             SendMessageW(state->theme, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Dark"));
+            state->rules_label = Child(hwnd, L"STATIC", L"Custom replacements", SS_LEFT | SS_NOPREFIX, 0, 0);
+            state->list = Child(hwnd, WC_LISTVIEWW, L"",
+                                LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | WS_TABSTOP | WS_BORDER, 0,
+                                IDC_SET_LIST);
+            ListView_SetExtendedListViewStyle(state->list, LVS_EX_FULLROWSELECT | LVS_EX_GRIDLINES);
+            LVCOLUMNW column{};
+            column.mask = LVCF_TEXT | LVCF_WIDTH;
+            column.pszText = const_cast<wchar_t*>(L"Replace");
+            column.cx = 200;
+            ListView_InsertColumn(state->list, 0, &column);
+            column.pszText = const_cast<wchar_t*>(L"With");
+            ListView_InsertColumn(state->list, 1, &column);
+            HookRuleHeader(state->list);
+            state->from_label = Child(hwnd, L"STATIC", L"Replace:", SS_LEFT | SS_NOPREFIX, 0, 0);
+            state->from = Child(hwnd, L"EDIT", L"", ES_AUTOHSCROLL | WS_TABSTOP | WS_BORDER, 0, IDC_SET_FROM);
+            state->to_label = Child(hwnd, L"STATIC", L"With:", SS_LEFT | SS_NOPREFIX, 0, 0);
+            state->to = Child(hwnd, L"EDIT", L"", ES_AUTOHSCROLL | WS_TABSTOP | WS_BORDER, 0, IDC_SET_TO);
+            state->add = Child(hwnd, L"BUTTON", L"&Add / Update", WS_TABSTOP, 0, IDC_SET_ADD);
+            state->remove = Child(hwnd, L"BUTTON", L"&Remove", WS_TABSTOP, 0, IDC_SET_REMOVE);
+            state->defaults = Child(hwnd, L"BUTTON", L"Restore &defaults", WS_TABSTOP, 0, IDC_SET_DEFAULTS);
             state->path_label = Child(hwnd, L"STATIC", L"Settings file", SS_LEFT | SS_NOPREFIX, 0, 0);
             state->path = Child(hwnd, L"STATIC", g_ini.wstring().c_str(), SS_LEFT | SS_NOPREFIX | SS_PATHELLIPSIS, 0, 0);
             state->save = Child(hwnd, L"BUTTON", L"&Save", WS_TABSTOP | BS_DEFPUSHBUTTON, 0, IDC_SET_SAVE);
@@ -1171,7 +1508,18 @@ LRESULT CALLBACK SettingsProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             ApplyFont(state->intro2, state->font);
             ApplyFont(state->chk_typo, state->font);
             ApplyFont(state->chk_md, state->font);
+            ApplyFont(state->chk_apply, state->font);
             ApplyFont(state->theme_label, state->font);
+            ApplyFont(state->theme, state->font);
+            ApplyFont(state->rules_label, state->font);
+            ApplyFont(state->list, state->font);
+            ApplyFont(state->from_label, state->font);
+            ApplyFont(state->from, state->font);
+            ApplyFont(state->to_label, state->font);
+            ApplyFont(state->to, state->font);
+            ApplyFont(state->add, state->font);
+            ApplyFont(state->remove, state->font);
+            ApplyFont(state->defaults, state->font);
             ApplyFont(state->theme, state->font);
             ApplyFont(state->path_label, state->font);
             ApplyFont(state->path, state->font);
@@ -1183,12 +1531,34 @@ LRESULT CALLBACK SettingsProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             SendMessageW(hwnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(g_icon_big));
             SendMessageW(hwnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(g_icon_small));
             ApplyWindowTheme(hwnd);
-            CenterClient(hwnd, MulDiv(560, state->dpi, 96), MulDiv(380, state->dpi, 96));
+            CenterClient(hwnd, MulDiv(680, state->dpi, 96), MulDiv(700, state->dpi, 96));
             return 0;
         }
         case WM_SIZE:
             LayoutSettings(hwnd);
             return 0;
+        case WM_GETMINMAXINFO: {
+            auto* limits = reinterpret_cast<MINMAXINFO*>(lp);
+            const int dpi = state ? state->dpi : 96;
+            limits->ptMinTrackSize.x = MulDiv(560, dpi, 96);
+            limits->ptMinTrackSize.y = MulDiv(560, dpi, 96);
+            return 0;
+        }
+        case WM_NOTIFY: {
+            if (!state) {
+                break;
+            }
+            auto* note = reinterpret_cast<NMHDR*>(lp);
+            if (note && note->idFrom == IDC_SET_LIST && note->code == LVN_ITEMCHANGED) {
+                ShowSelectedRule(state);
+                return 0;
+            }
+            if (note && note->code == NM_CUSTOMDRAW && state->list &&
+                note->hwndFrom == ListView_GetHeader(state->list)) {
+                return PaintRuleHeader(reinterpret_cast<NMCUSTOMDRAW*>(lp));
+            }
+            break;
+        }
         case WM_ERASEBKGND: {
             RECT client{};
             GetClientRect(hwnd, &client);
@@ -1207,6 +1577,53 @@ LRESULT CALLBACK SettingsProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 break;
             }
             const int id = LOWORD(wp);
+            if (id == IDC_SET_ADD) {
+                ReplacementRule rule;
+                std::wstring problem;
+                if (!ReadRuleEdits(state, rule, problem)) {
+                    SetWindowTextW(state->status, problem.c_str());
+                    return 0;
+                }
+                int found = -1;
+                for (size_t i = 0; i < state->rules.size(); ++i) {
+                    if (state->rules[i].replace == rule.replace) {
+                        found = static_cast<int>(i);
+                        break;
+                    }
+                }
+                if (found >= 0) {
+                    state->rules[static_cast<size_t>(found)] = rule;
+                } else if (state->rules.size() >= 200) {
+                    SetWindowTextW(state->status, L"The list already has 200 rules.");
+                    return 0;
+                } else {
+                    state->rules.push_back(rule);
+                    found = static_cast<int>(state->rules.size() - 1);
+                }
+                FillRuleList(state);
+                ListView_SetItemState(state->list, found, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
+                SetWindowTextW(state->status, L"Rule updated in this window. Save writes sanipaste.ini.");
+                return 0;
+            }
+            if (id == IDC_SET_REMOVE) {
+                const int index = SelectedRule(state);
+                if (index < 0 || static_cast<size_t>(index) >= state->rules.size()) {
+                    SetWindowTextW(state->status, L"Select a rule to remove.");
+                    return 0;
+                }
+                state->rules.erase(state->rules.begin() + index);
+                FillRuleList(state);
+                SetWindowTextW(state->from, L"");
+                SetWindowTextW(state->to, L"");
+                SetWindowTextW(state->status, L"Rule removed in this window. Save writes sanipaste.ini.");
+                return 0;
+            }
+            if (id == IDC_SET_DEFAULTS) {
+                state->rules = DefaultReplacements();
+                FillRuleList(state);
+                SetWindowTextW(state->status, L"Built-in replacements restored in this window. Save writes sanipaste.ini.");
+                return 0;
+            }
             if (id == IDC_SET_SAVE) {
                 std::string error;
                 ThemeChoice theme = ThemeChoice::System;
@@ -1216,7 +1633,8 @@ LRESULT CALLBACK SettingsProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 } else if (selected == 2) {
                     theme = ThemeChoice::Dark;
                 }
-                if (!SaveSettings(g_ini, Checked(state->chk_typo), Checked(state->chk_md), theme, error)) {
+                if (!SaveSettings(g_ini, Checked(state->chk_typo), Checked(state->chk_md), Checked(state->chk_apply),
+                                  theme, state->rules, error)) {
                     SetWindowTextW(state->status, error.empty() ? L"Could not save sanipaste.ini." : ToWide(error).c_str());
                 } else {
                     g_theme = theme;
@@ -1227,6 +1645,7 @@ LRESULT CALLBACK SettingsProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                             FillPreview(report);
                         }
                     }
+                    state->seeded = false;
                     SetWindowTextW(state->status, L"Saved sanipaste.ini.");
                 }
                 return 0;
@@ -1268,10 +1687,12 @@ void ShowReport(std::u32string text, std::u16string original, Config cfg, Analys
     state->text = std::move(text);
     state->original16 = std::move(original);
     state->whitelist = std::move(cfg.whitelist);
+    state->replacements = std::move(cfg.replacements);
     state->warnings = std::move(cfg.warnings);
     state->findings = std::move(analysis.findings);
     state->default_typo = cfg.replace_typographic;
     state->default_markdown = cfg.strip_markdown;
+    state->default_replacements = cfg.apply_replacements;
     state->display = BuildDisplay(state->text, state->findings);
     HWND hwnd = CreateWindowExW(WS_EX_APPWINDOW, L"SaniPasteReport", L"SaniPaste",
                                 WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, CW_USEDEFAULT, CW_USEDEFAULT, 900, 700, nullptr,
@@ -1298,8 +1719,8 @@ void ShowSettings() {
     }
     auto state = std::make_unique<SettingsState>();
     HWND hwnd = CreateWindowExW(WS_EX_APPWINDOW, L"SaniPasteSettings", L"SaniPaste Settings",
-                                WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN, CW_USEDEFAULT, CW_USEDEFAULT,
-                                580, 340, nullptr, nullptr, g_inst, state.get());
+                                WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, CW_USEDEFAULT, CW_USEDEFAULT,
+                                680, 740, nullptr, nullptr, g_inst, state.get());
     if (!hwnd) {
         Warn(g_tray, L"Could not open Settings.");
         return;
@@ -1352,7 +1773,7 @@ void RunCheck() {
             Warn(g_tray, L"That clipboard text is longer than 2,000,000 characters, so SaniPaste did not check it.");
             return;
         }
-        Analysis analysis = AnalyzeText(text, cfg.whitelist);
+        Analysis analysis = AnalyzeText(text, cfg.whitelist, cfg.replacements);
         if (analysis.findings.empty()) {
             if (g_report) {
                 DestroyWindow(g_report);
@@ -1582,7 +2003,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int) {
         g_icon_big = LoadIconW(nullptr, IDI_APPLICATION);
     }
 
-    INITCOMMONCONTROLSEX controls{sizeof(controls), ICC_STANDARD_CLASSES};
+    INITCOMMONCONTROLSEX controls{sizeof(controls), ICC_STANDARD_CLASSES | ICC_LISTVIEW_CLASSES};
     InitCommonControlsEx(&controls);
     g_msftedit = LoadLibraryW(L"Msftedit.dll");
     g_taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");

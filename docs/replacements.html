@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Custom replacements – SaniPaste</title>
+<style>
+body { margin: 0 auto; max-width: 60em; padding: 1.5em 2em 3em; font: 1.05em/1.55 "Segoe UI", system-ui, sans-serif; color: #111; background: #fff; }
+h1, h2, h3 { line-height: 1.25; margin: 1.4em 0 .5em; }
+h1 { font-size: 1.9em; margin-top: .4em; }
+h2 { font-size: 1.4em; border-bottom: 2px solid #111; padding-bottom: .15em; }
+a { color: #0645ad; text-decoration: underline; }
+a:visited { color: #4b2a85; }
+a:focus { outline: 3px solid #111; outline-offset: 2px; }
+code { font-family: Consolas, "Cascadia Mono", monospace; background: #eee; padding: 0 .25em; border-radius: 3px; }
+pre { background: #f2f2f2; border: 1px solid #555; padding: .8em 1em; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+img { max-width: 100%; height: auto; border: 1px solid #555; }
+table { border-collapse: collapse; margin: 1em 0; }
+th, td { border: 1px solid #555; padding: .35em .7em; text-align: left; vertical-align: top; }
+th { background: #e8e8e8; }
+.swatch { display: inline-block; width: 1.1em; height: 1.1em; border: 1px solid #333; vertical-align: -0.15em; margin-right: .35em; }
+.swatch-pink { background: #ffbaba; }
+.swatch-amber { background: #ffd666; }
+.swatch-blue { background: #bad6ff; }
+.swatch-orange { background: #ffcc99; }
+.swatch-teal { background: #9ee3d4; }
+@media (prefers-color-scheme: dark) {
+  body { color: #f2f2f2; background: #111; }
+  h2 { border-color: #f2f2f2; }
+  a { color: #8cb4ff; } a:visited { color: #c9a8ff; } a:focus { outline-color: #ffd400; }
+  code { background: #2a2a2a; } pre { background: #1c1c1c; border-color: #888; }
+  th { background: #262626; } th, td, img { border-color: #888; }
+  .swatch { border-color: #ddd; }
+  .swatch-pink { background: #ffbaba; }
+  .swatch-amber { background: #ffd666; }
+  .swatch-blue { background: #bad6ff; }
+  .swatch-orange { background: #ffcc99; }
+  .swatch-teal { background: #9ee3d4; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1 id="custom-replacements">Custom replacements</h1>
+<p><a href="index.html">Back to the guide</a></p>
+<p>SaniPaste can replace text you choose, such as an arrow or a math symbol, when you copy a cleaned clipboard. The rules live in <code>sanipaste.ini</code> and in the Settings window. A check never changes the clipboard by itself. The same on-demand path still applies: check, preview, then <strong>Copy cleaned text</strong>.</p>
+<p><img src="images/settings-light.png" alt="The light Settings window, with Apply custom replacements checked and the Replace and With table showing the built-in arrows and math symbols."></p>
+<p><img src="images/settings-dark.png" alt="The same Settings window in the dark theme."></p>
+<h2 id="what-the-first-run-includes">What the first run includes</h2>
+<p>A new <code>sanipaste.ini</code> turns custom replacements on and writes these rules. You can edit, remove, or add to them.</p>
+<table><thead><tr><th>Replace</th><th>Code</th><th>With</th></tr></thead><tbody>
+<tr><td>→</td><td>U+2192</td><td><code>-&gt;</code></td></tr>
+<tr><td>←</td><td>U+2190</td><td><code>&lt;-</code></td></tr>
+<tr><td>↔</td><td>U+2194</td><td><code>&lt;-&gt;</code></td></tr>
+<tr><td>⇒</td><td>U+21D2</td><td><code>=&gt;</code></td></tr>
+<tr><td>⇐</td><td>U+21D0</td><td><code>&lt;=</code></td></tr>
+<tr><td>⇔</td><td>U+21D4</td><td><code>&lt;=&gt;</code></td></tr>
+<tr><td>×</td><td>U+00D7</td><td><code>x</code></td></tr>
+<tr><td>÷</td><td>U+00F7</td><td><code>/</code></td></tr>
+<tr><td>≠</td><td>U+2260</td><td><code>!=</code></td></tr>
+<tr><td>≤</td><td>U+2264</td><td><code>&lt;=</code></td></tr>
+<tr><td>≥</td><td>U+2265</td><td><code>&gt;=</code></td></tr>
+<tr><td>±</td><td>U+00B1</td><td><code>+/-</code></td></tr>
+</tbody></table>
+<p>Curly quotes, dashes, and the ellipsis stay with <strong>Replace typographic punctuation</strong>. They are not in this table. The bullet U+2022 and the small tilde U+02DC are not included either. Those two are the whitelist examples in <code>sanipaste.ini</code>.</p>
+<h3 id="shared-replacements">Shared replacements</h3>
+<p>⇐ (U+21D0) and ≤ (U+2264) both become <code>&lt;=</code>. After a clean, the two symbols look the same. If you need to tell them apart, change one of the rules, or turn custom replacements off for that clean.</p>
+<p><code>=&gt;</code> and <code>&lt;=&gt;</code> contain <code>=</code>. SaniPaste writes those With values in quotes, for example <code>⇒=&quot;=&gt;&quot;</code>, so the line stays one rule.</p>
+<h2 id="settings">Settings</h2>
+<p>Right-click the tray icon and choose <strong>Settings...</strong>.</p>
+<ul>
+<li><strong>Apply custom replacements (arrows, math, auto-correct)</strong> is the default for the matching box in the check window. It starts on.</li>
+<li>The <strong>Replace</strong> and <strong>With</strong> table lists the current rules. Select a row to load it into the boxes.</li>
+<li>Type a <strong>Replace</strong> value and a <strong>With</strong> value, then <strong>Add / Update</strong>. If that Replace text is already in the list, the With value is updated. Otherwise the rule is added.</li>
+<li><strong>Remove</strong> deletes the selected rule in the window.</li>
+<li><strong>Restore defaults</strong> puts the built-in table back in the window.</li>
+<li><strong>Save</strong> writes the table and the other settings to <code>sanipaste.ini</code>. Until you save, the window changes are not stored.</li>
+<li><strong>Edit whitelist...</strong> still opens <code>sanipaste.ini</code>.</li>
+</ul>
+<p>In the Replace box, a code such as <code>U+2192</code> means that character. Ordinary text, including a word such as <code>teh</code>, is stored as typed. Leave With empty to delete the matched text.</p>
+<p>A single clean can use a different choice in the check window without saving.</p>
+<h2 id="the-check-window">The check window</h2>
+<p>When a rule matches, the list names it, for example:</p>
+<p><code>Position 4: Custom replacement: → (U+2192) -&gt; &quot;-&gt;&quot;</code></p>
+<p>The preview highlights that span in teal. The text on the highlight is dark, in both the light theme and the dark theme.</p>
+<p><img src="images/check-window-light.png" alt="The light check window. An arrow, a multiplication sign, and a less-than-or-equal sign are listed as custom replacements and highlighted in teal."></p>
+<p><img src="images/check-window-dark.png" alt="The same check in the dark theme."></p>
+<p><strong>Also apply custom replacements</strong> starts from Settings. You can change it for one clean without saving. If the box is off, the matches stay in the list and the copied text keeps those characters, the same way the other optional cleans leave their findings unchanged.</p>
+<h2 id="how-a-clean-applies-the-rules">How a clean applies the rules</h2>
+<p>Cleaning walks the original text once, from left to right.</p>
+<ul>
+<li>At each place, the longest matching Replace text wins. If two rules are the same length, the earlier rule wins.</li>
+<li>The With text is inserted as written. It is not scanned again, so a rule cannot keep replacing its own output.</li>
+<li>A match is skipped when any character in that span is on the <a href="whitelist.html">whitelist</a>. The character is not flagged and not replaced. A shorter rule may still match the rest.</li>
+<li>Custom replacements run before the typographic clean. If both could change the same character, the custom rule wins when <strong>Also apply custom replacements</strong> is on.</li>
+<li>The With text is not cleaned again. If you want a no-break space turned into a normal space, do not put a no-break space in With.</li>
+<li>Lines inside a fenced code block are still checked and replaced. Custom replacements are character substitutions, like invisible characters and typographic punctuation. Only the markdown scan skips the inside of a fence. A markdown strip still leaves the lines inside the fence, after any replacements.</li>
+</ul>
+<p><strong>Restore original</strong> still puts back the plain text from the check.</p>
+<h2 id="sanipasteini">sanipaste.ini</h2>
+<p>The file stays next to <code>SaniPaste.exe</code>. It is UTF-8 with a BOM and Windows line endings.</p>
+<h3 id="applyreplacements">ApplyReplacements</h3>
+<p>In <code>[Settings]</code>:</p>
+<pre><code>ApplyReplacements=1</code></pre>
+<p><code>1</code> is the default. The same values as the other switches work: <code>1</code>/<code>0</code>, <code>true</code>/<code>false</code>, <code>yes</code>/<code>no</code>, <code>on</code>/<code>off</code>. Letter case does not matter.</p>
+<h3 id="replacements">[Replacements]</h3>
+<p>One rule per line: <code>Replace=With</code>.</p>
+<pre><code>[Replacements]
+→=-&gt;
+U+2192=-&gt;
+0x00D7=x
+\u2260=!=
+0151=-
+teh=the
+gone=
+&quot; &quot;=&quot;_&quot;
+x=&quot; a &quot;
+⇒=&quot;=&gt;&quot;</code></pre>
+<ul>
+<li>The first <code>=</code> splits the line. A later <code>=</code> belongs to the With text. Quote the Replace side if it contains <code>=</code>.</li>
+<li>The left side may be the characters themselves, or one code: <code>U+2192</code>, <code>0x2192</code>, <code>\u2192</code>, or a Windows Alt code with a leading zero, such as <code>0151</code>. Several codes separated by spaces are joined, so <code>U+2192 U+2192</code> is two arrows.</li>
+<li><code>151</code> without a leading zero is the three characters <code>151</code>, not an Alt code.</li>
+<li>Codes are read on the left side only. On the right side, <code>U+2192</code> is those characters, not an arrow.</li>
+<li>An unquoted side is trimmed. Quote a side to keep leading or trailing spaces. A quoted value can contain <code>=</code>.</li>
+<li>An empty With, or <code>&quot;&quot;</code>, deletes the match.</li>
+<li>A line that starts with <code>;</code> or <code>#</code> is a comment. A comment has to be the whole line.</li>
+<li>A bad line is skipped and reported in the check window. The other rules are still used.</li>
+<li>The same Replace text twice keeps the first rule and reports the later line.</li>
+<li>Replace can be up to 64 characters. With can be up to 256. The file uses the first 200 rules.</li>
+</ul>
+<p><strong>Save</strong> in Settings rewrites the rule lines from the table. Comments and blank lines in the section stay. The whitelist and the other comments stay.</p>
+<h2 id="upgrade-and-an-empty-table">Upgrade, and an empty table</h2>
+<p>These two cases are different.</p>
+<ul>
+<li>If <code>[Replacements]</code> is missing, SaniPaste uses the built-in arrows and math symbols. That is what happens on a first run of an older <code>sanipaste.ini</code> from version 1.0.0, which has no such section. Settings shows the built-in table and says that Save will write it. The file is not rewritten until you save.</li>
+<li>If <code>[Replacements]</code> is present, SaniPaste uses only the rules written there. An empty section, including a section that contains only comments, means no custom rules. Deleting every rule and saving writes that empty section, so the next start does not put the built-in rules back.</li>
+</ul>
+<p><strong>Restore defaults</strong>, then <strong>Save</strong>, writes the built-in table again.</p>
+<p>Next: <a href="whitelist.html">Whitelist</a></p>
+</main>
+</body>
+</html>

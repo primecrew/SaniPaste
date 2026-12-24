@@ -6,12 +6,14 @@
 
 Right-click the tray icon and choose **Settings...**.
 
-![The light Settings window, with the two cleaning defaults, the Theme list set to Light, and the path of sanipaste.ini.](images/settings-light.png)
+![The light Settings window, with the cleaning defaults, the Theme list, and the Replace and With table.](images/settings-light.png)
 
 ![The same Settings window in the dark theme.](images/settings-dark.png)
 
 - **Replace typographic punctuation with plain ASCII** is the default for that box in the check window.
 - **Strip leftover markdown** is the default for that box in the check window.
+- **Apply custom replacements (arrows, math, auto-correct)** is the default for that box in the check window. It starts on.
+- The **Replace** and **With** table, with **Add / Update**, **Remove**, and **Restore defaults**, edits the custom rules. See [Custom replacements](replacements.md).
 - **Theme** is **System**, **Light**, or **Dark**. **Save** writes the choice and applies it.
 - The path under **Settings file** is `sanipaste.ini` next to the program.
 - **Edit whitelist...** opens that file.
@@ -37,7 +39,7 @@ The HTML guide follows the browser or Windows color scheme. It does not read `Th
 
 `sanipaste.ini` sits next to `SaniPaste.exe`, in a portable folder and in an installed folder. SaniPaste reads it when you check the clipboard or open Settings. It does not use the registry for its own settings.
 
-The file is UTF-8 with a BOM, with Windows line endings. Lines that start with `;` or `#` are comments. **Settings** updates the three keys below and leaves comments and the whitelist as they are.
+The file is UTF-8 with a BOM, with Windows line endings. Lines that start with `;` or `#` are comments. **Settings** updates the keys below and the `[Replacements]` rules, and leaves comments and the whitelist as they are.
 
 ## Every key
 
@@ -48,8 +50,13 @@ The file is UTF-8 with a BOM, with Windows line endings. Lines that start with `
 | `ReplaceTypographic` | `1` or `0`. Also `true`/`false`, `yes`/`no`, `on`/`off`. | `0` | Default for replacing typographic punctuation on a clean. |
 | `StripMarkdown` | `1` or `0`. Also `true`/`false`, `yes`/`no`, `on`/`off`. | `0` | Default for stripping leftover markdown on a clean. |
 | `Theme` | `System`, `Light`, or `Dark`. Letter case does not matter. | `System` | Window theme. |
+| `ApplyReplacements` | `1` or `0`. Also `true`/`false`, `yes`/`no`, `on`/`off`. | `1` | Default for applying custom replacements on a clean. |
 
 An unknown key, an unknown section, or a value that is not accepted is skipped, and the check window lists a note. An invalid `Theme` stays at `System` and adds a note.
+
+### [Replacements]
+
+One `Replace=With` rule per line. See [Custom replacements](replacements.md) for the built-in table, quoting, codes, and what happens when the section is missing or empty. A bad line is skipped and reported. The rest of the file is still used.
 
 ### [Whitelist]
 
@@ -62,13 +69,19 @@ One entry per line. See [Whitelist](whitelist.md). The section starts empty. A b
 ReplaceTypographic=0
 StripMarkdown=0
 Theme=System
+ApplyReplacements=1
+
+[Replacements]
+→=->
+×=x
+teh=the
 
 [Whitelist]
 U+2014
 0149
 ```
 
-That whitelist keeps em dashes and bullets. Cleaning still removes other invisible characters and still normalizes other unusual spaces.
+That whitelist keeps em dashes and bullets. Cleaning still removes other invisible characters and still normalizes other unusual spaces. With custom replacements on, `→` becomes `->`, `×` becomes `x`, and `teh` becomes `the`.
 
 ## Editing by hand
 
@@ -76,4 +89,4 @@ That whitelist keeps em dashes and bullets. Cleaning still removes other invisib
 
 If the folder is read-only, Save cannot write the file. Move the portable copy to a writable folder, or reinstall for just you in `%LOCALAPPDATA%\Programs\SaniPaste`.
 
-Next: [Whitelist](whitelist.md)
+Next: [Custom replacements](replacements.md)

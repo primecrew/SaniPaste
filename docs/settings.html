@@ -25,6 +25,7 @@ th { background: #e8e8e8; }
 .swatch-amber { background: #ffd666; }
 .swatch-blue { background: #bad6ff; }
 .swatch-orange { background: #ffcc99; }
+.swatch-teal { background: #9ee3d4; }
 @media (prefers-color-scheme: dark) {
   body { color: #f2f2f2; background: #111; }
   h2 { border-color: #f2f2f2; }
@@ -36,6 +37,7 @@ th { background: #e8e8e8; }
   .swatch-amber { background: #ffd666; }
   .swatch-blue { background: #bad6ff; }
   .swatch-orange { background: #ffcc99; }
+  .swatch-teal { background: #9ee3d4; }
 }
 </style>
 </head>
@@ -45,11 +47,13 @@ th { background: #e8e8e8; }
 <p><a href="index.html">Back to the guide</a></p>
 <h2 id="the-settings-window">The Settings window</h2>
 <p>Right-click the tray icon and choose <strong>Settings...</strong>.</p>
-<p><img src="images/settings-light.png" alt="The light Settings window, with the two cleaning defaults, the Theme list set to Light, and the path of sanipaste.ini."></p>
+<p><img src="images/settings-light.png" alt="The light Settings window, with the cleaning defaults, the Theme list, and the Replace and With table."></p>
 <p><img src="images/settings-dark.png" alt="The same Settings window in the dark theme."></p>
 <ul>
 <li><strong>Replace typographic punctuation with plain ASCII</strong> is the default for that box in the check window.</li>
 <li><strong>Strip leftover markdown</strong> is the default for that box in the check window.</li>
+<li><strong>Apply custom replacements (arrows, math, auto-correct)</strong> is the default for that box in the check window. It starts on.</li>
+<li>The <strong>Replace</strong> and <strong>With</strong> table, with <strong>Add / Update</strong>, <strong>Remove</strong>, and <strong>Restore defaults</strong>, edits the custom rules. See <a href="replacements.html">Custom replacements</a>.</li>
 <li><strong>Theme</strong> is <strong>System</strong>, <strong>Light</strong>, or <strong>Dark</strong>. <strong>Save</strong> writes the choice and applies it.</li>
 <li>The path under <strong>Settings file</strong> is <code>sanipaste.ini</code> next to the program.</li>
 <li><strong>Edit whitelist...</strong> opens that file.</li>
@@ -67,15 +71,18 @@ th { background: #e8e8e8; }
 <p>The HTML guide follows the browser or Windows color scheme. It does not read <code>Theme</code> from <code>sanipaste.ini</code>.</p>
 <h2 id="where-the-file-is">Where the file is</h2>
 <p><code>sanipaste.ini</code> sits next to <code>SaniPaste.exe</code>, in a portable folder and in an installed folder. SaniPaste reads it when you check the clipboard or open Settings. It does not use the registry for its own settings.</p>
-<p>The file is UTF-8 with a BOM, with Windows line endings. Lines that start with <code>;</code> or <code>#</code> are comments. <strong>Settings</strong> updates the three keys below and leaves comments and the whitelist as they are.</p>
+<p>The file is UTF-8 with a BOM, with Windows line endings. Lines that start with <code>;</code> or <code>#</code> are comments. <strong>Settings</strong> updates the keys below and the <code>[Replacements]</code> rules, and leaves comments and the whitelist as they are.</p>
 <h2 id="every-key">Every key</h2>
 <h3 id="settings">[Settings]</h3>
 <table><thead><tr><th>Key</th><th>Values</th><th>Default</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>ReplaceTypographic</code></td><td><code>1</code> or <code>0</code>. Also <code>true</code>/<code>false</code>, <code>yes</code>/<code>no</code>, <code>on</code>/<code>off</code>.</td><td><code>0</code></td><td>Default for replacing typographic punctuation on a clean.</td></tr>
 <tr><td><code>StripMarkdown</code></td><td><code>1</code> or <code>0</code>. Also <code>true</code>/<code>false</code>, <code>yes</code>/<code>no</code>, <code>on</code>/<code>off</code>.</td><td><code>0</code></td><td>Default for stripping leftover markdown on a clean.</td></tr>
 <tr><td><code>Theme</code></td><td><code>System</code>, <code>Light</code>, or <code>Dark</code>. Letter case does not matter.</td><td><code>System</code></td><td>Window theme.</td></tr>
+<tr><td><code>ApplyReplacements</code></td><td><code>1</code> or <code>0</code>. Also <code>true</code>/<code>false</code>, <code>yes</code>/<code>no</code>, <code>on</code>/<code>off</code>.</td><td><code>1</code></td><td>Default for applying custom replacements on a clean.</td></tr>
 </tbody></table>
 <p>An unknown key, an unknown section, or a value that is not accepted is skipped, and the check window lists a note. An invalid <code>Theme</code> stays at <code>System</code> and adds a note.</p>
+<h3 id="replacements">[Replacements]</h3>
+<p>One <code>Replace=With</code> rule per line. See <a href="replacements.html">Custom replacements</a> for the built-in table, quoting, codes, and what happens when the section is missing or empty. A bad line is skipped and reported. The rest of the file is still used.</p>
 <h3 id="whitelist">[Whitelist]</h3>
 <p>One entry per line. See <a href="whitelist.html">Whitelist</a>. The section starts empty. A bad line is skipped and reported. The rest of the file is still used.</p>
 <h2 id="example">Example</h2>
@@ -83,15 +90,21 @@ th { background: #e8e8e8; }
 ReplaceTypographic=0
 StripMarkdown=0
 Theme=System
+ApplyReplacements=1
+
+[Replacements]
+→=-&gt;
+×=x
+teh=the
 
 [Whitelist]
 U+2014
 0149</code></pre>
-<p>That whitelist keeps em dashes and bullets. Cleaning still removes other invisible characters and still normalizes other unusual spaces.</p>
+<p>That whitelist keeps em dashes and bullets. Cleaning still removes other invisible characters and still normalizes other unusual spaces. With custom replacements on, <code>→</code> becomes <code>-&gt;</code>, <code>×</code> becomes <code>x</code>, and <code>teh</code> becomes <code>the</code>.</p>
 <h2 id="editing-by-hand">Editing by hand</h2>
 <p><strong>Edit whitelist file...</strong> opens <code>sanipaste.ini</code> in the program Windows uses for that file, or in Notepad. Save the file, then check the clipboard again. You do not need to restart SaniPaste.</p>
 <p>If the folder is read-only, Save cannot write the file. Move the portable copy to a writable folder, or reinstall for just you in <code>%LOCALAPPDATA%\Programs\SaniPaste</code>.</p>
-<p>Next: <a href="whitelist.html">Whitelist</a></p>
+<p>Next: <a href="replacements.html">Custom replacements</a></p>
 </main>
 </body>
 </html>

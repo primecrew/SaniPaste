@@ -25,6 +25,7 @@ th { background: #e8e8e8; }
 .swatch-amber { background: #ffd666; }
 .swatch-blue { background: #bad6ff; }
 .swatch-orange { background: #ffcc99; }
+.swatch-teal { background: #9ee3d4; }
 @media (prefers-color-scheme: dark) {
   body { color: #f2f2f2; background: #111; }
   h2 { border-color: #f2f2f2; }
@@ -36,6 +37,7 @@ th { background: #e8e8e8; }
   .swatch-amber { background: #ffd666; }
   .swatch-blue { background: #bad6ff; }
   .swatch-orange { background: #ffcc99; }
+  .swatch-teal { background: #9ee3d4; }
 }
 </style>
 </head>
@@ -51,13 +53,13 @@ th { background: #e8e8e8; }
 <h2 id="install-or-portable">Install or portable</h2>
 <p>Choose one.</p>
 <ul>
-<li><strong>Installer</strong> (<code>SaniPaste-v1.0.0-setup.exe</code>). <strong>Just for me</strong> is the default and needs no administrator rights. It installs to <code>%LOCALAPPDATA%\Programs\SaniPaste</code>. <strong>For everyone</strong> installs to Program Files and asks for permission. The Start Menu shortcut goes in the <strong>PrimeCrew Software</strong> group. A desktop shortcut is optional and off unless you tick it. An update installs over the existing copy and keeps <code>sanipaste.ini</code>.</li>
-<li><strong>Portable zip</strong> (<code>SaniPaste-v1.0.0-win64.zip</code>). Unzip it into a folder you can write to, for example <code>C:\Apps\SaniPaste</code>, and run <code>SaniPaste.exe</code>. <code>sanipaste.ini</code> is created next to the program.</li>
+<li><strong>Installer</strong> (<code>SaniPaste-v1.1.0-setup.exe</code>). <strong>Just for me</strong> is the default and needs no administrator rights. It installs to <code>%LOCALAPPDATA%\Programs\SaniPaste</code>. <strong>For everyone</strong> installs to Program Files and asks for permission. The Start Menu shortcut goes in the <strong>PrimeCrew Software</strong> group. A desktop shortcut is optional and off unless you tick it. An update installs over the existing copy and keeps <code>sanipaste.ini</code>.</li>
+<li><strong>Portable zip</strong> (<code>SaniPaste-v1.1.0-win64.zip</code>). Unzip it into a folder you can write to, for example <code>C:\Apps\SaniPaste</code>, and run <code>SaniPaste.exe</code>. <code>sanipaste.ini</code> is created next to the program.</li>
 </ul>
 <p>Both copies keep <code>sanipaste.ini</code> next to <code>SaniPaste.exe</code>. Setup does not move settings to <code>%APPDATA%</code>. If you install for everyone, choose a folder that stays writable, because the program saves settings beside itself.</p>
 <p>The release builds are unsigned. See <a href="#smartscreen-and-sha256">SmartScreen and SHA256</a> before you run them.</p>
 <h2 id="first-run">First run</h2>
-<p>Start <code>SaniPaste.exe</code>. There is no splash screen. The first run creates <code>sanipaste.ini</code> beside the program, with the cleaning choices off, the theme set to System, and an empty whitelist. The commented examples in that file do nothing until you remove the semicolon.</p>
+<p>Start <code>SaniPaste.exe</code>. There is no splash screen. The first run creates <code>sanipaste.ini</code> beside the program, with the typographic and markdown choices off, custom replacements on, the built-in arrow and math rules, the theme set to System, and an empty whitelist. The commented examples in that file do nothing until you remove the semicolon. An older settings file with no <code>[Replacements]</code> section uses those built-in rules until Settings saves the section.</p>
 <p>A second copy reports that SaniPaste is already running.</p>
 <p>SaniPaste sits in the notification area. On Windows 10 and 11 the icon may be in the overflow panel until you pin it.</p>
 <h2 id="the-tray-icon-and-menu">The tray icon and menu</h2>
@@ -84,18 +86,18 @@ th { background: #e8e8e8; }
 <p>The setup program and <code>SaniPaste.exe</code> are not code-signed. Windows SmartScreen may say <strong>Windows protected your PC</strong>. That warning means Windows does not recognize the publisher signature. It is not, by itself, a report that the file is damaged.</p>
 <p>Check the download before you run it:</p>
 <ol>
-<li>Download <code>SaniPaste-v1.0.0-setup.exe</code> or <code>SaniPaste-v1.0.0-win64.zip</code>, and <code>SaniPaste-v1.0.0-SHA256SUMS.txt</code>, from the same release.</li>
+<li>Download <code>SaniPaste-v1.1.0-setup.exe</code> or <code>SaniPaste-v1.1.0-win64.zip</code>, and <code>SaniPaste-v1.1.0-SHA256SUMS.txt</code>, from the same release.</li>
 <li>In PowerShell, in the download folder:</li>
 </ol>
-<pre><code>Get-FileHash .\SaniPaste-v1.0.0-setup.exe -Algorithm SHA256
-Get-FileHash .\SaniPaste-v1.0.0-win64.zip -Algorithm SHA256
-Get-Content .\SaniPaste-v1.0.0-SHA256SUMS.txt</code></pre>
+<pre><code>Get-FileHash .\SaniPaste-v1.1.0-setup.exe -Algorithm SHA256
+Get-FileHash .\SaniPaste-v1.1.0-win64.zip -Algorithm SHA256
+Get-Content .\SaniPaste-v1.1.0-SHA256SUMS.txt</code></pre>
 <ol>
-<li>The hash from <code>Get-FileHash</code> must match the line for that file in <code>SaniPaste-v1.0.0-SHA256SUMS.txt</code>. The comparison ignores letter case. If the hashes differ, delete the download and get it again from the release page.</li>
+<li>The hash from <code>Get-FileHash</code> must match the line for that file in <code>SaniPaste-v1.1.0-SHA256SUMS.txt</code>. The comparison ignores letter case. If the hashes differ, delete the download and get it again from the release page.</li>
 </ol>
 <p>On the SmartScreen window, <strong>More info</strong> shows the program name. <strong>Run anyway</strong> starts it. Do that only after the hash matches.</p>
 <h2 id="silent-install">Silent install</h2>
-<p><code>SaniPaste-v1.0.0-setup.exe /S</code> installs for the current user. <code>/ALLUSERS</code> installs for everyone. <code>/DESKTOP</code> adds the desktop shortcut. <code>/D=C:\path</code> chooses the folder on a new install. <code>uninstall.exe /S</code> uninstalls.</p>
+<p><code>SaniPaste-v1.1.0-setup.exe /S</code> installs for the current user. <code>/ALLUSERS</code> installs for everyone. <code>/DESKTOP</code> adds the desktop shortcut. <code>/D=C:\path</code> chooses the folder on a new install. <code>uninstall.exe /S</code> uninstalls.</p>
 <p>Next: <a href="checking.html">Checking the clipboard</a></p>
 </main>
 </body>

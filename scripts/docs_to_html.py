@@ -37,6 +37,7 @@ th { background: #e8e8e8; }
 .swatch-amber { background: #ffd666; }
 .swatch-blue { background: #bad6ff; }
 .swatch-orange { background: #ffcc99; }
+.swatch-teal { background: #9ee3d4; }
 @media (prefers-color-scheme: dark) {
   body { color: #f2f2f2; background: #111; }
   h2 { border-color: #f2f2f2; }
@@ -48,6 +49,7 @@ th { background: #e8e8e8; }
   .swatch-amber { background: #ffd666; }
   .swatch-blue { background: #bad6ff; }
   .swatch-orange { background: #ffcc99; }
+  .swatch-teal { background: #9ee3d4; }
 }
 """
 

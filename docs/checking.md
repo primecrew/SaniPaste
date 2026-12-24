@@ -14,13 +14,13 @@ Positions in the list start at 1 and count characters, not bytes. Click a row to
 
 ## The check window
 
-![The light check window. Four findings are listed, and the preview shows Hello, a highlighted zero-width space, world, a highlighted no-break space, an em dash, and markdown bold.](images/check-window-light.png)
+![The light check window. Three custom replacements are listed, and the preview highlights an arrow, a multiplication sign, and a less-than-or-equal sign in teal.](images/check-window-light.png)
 
 ![The same check in the dark theme. The window background and text follow the dark colors, and the highlight colors stay readable.](images/check-window-dark.png)
 
 The top of the window is the legend. The list names each finding. The preview shows the text, with invisible characters replaced by labels such as `[ZWSP]` and unusual spaces shown as a middle dot. Those labels are only for the preview. The cleaned text is made from the original clipboard text.
 
-The two check boxes start from [Settings](settings.md). You can change them for one clean without saving.
+The three check boxes start from [Settings](settings.md). You can change them for one clean without saving.
 
 ## Highlight colors
 
@@ -38,8 +38,11 @@ The highlight colors are the same in the light theme and the dark theme. The tex
 <div>
 <span class="swatch swatch-orange"></span> Orange: leftover markdown.
 </div>
+<div>
+<span class="swatch swatch-teal"></span> Teal: a custom replacement, such as an arrow or a math symbol.
+</div>
 
-When a character sits inside a markdown span, the character color is painted on top, so the character stays visible.
+When a character sits inside a markdown span, the character color is painted on top, so the character stays visible. A custom replacement is painted after markdown and before the single-character colors, so a character that is also invisible or typographic keeps that color.
 
 ## Invisible characters
 
@@ -79,7 +82,7 @@ Example: `10` + U+00A0 + `km` looks like `10 km`, but the space is not a normal 
 
 ## Typographic punctuation
 
-These are flagged. They stay as they are unless you turn on [Replace typographic punctuation](cleaning.md#the-two-optional-cleans).
+These are flagged. They stay as they are unless you turn on [Replace typographic punctuation](cleaning.md#the-optional-cleans).
 
 | Character | Name | ASCII replacement when that clean is on |
 |-----------|------|------------------------------------------|
@@ -96,7 +99,7 @@ Example: `She said ` + U+201C + `hello` + U+201D is flagged. With the optional c
 
 ## Leftover markdown
 
-These are flagged. The words stay unless you turn on [Strip leftover markdown](cleaning.md#the-two-optional-cleans).
+These are flagged. The words stay unless you turn on [Strip leftover markdown](cleaning.md#the-optional-cleans).
 
 | What is flagged | Example | What a strip leaves |
 |-----------------|---------|---------------------|
@@ -116,8 +119,16 @@ These are flagged. The words stay unless you turn on [Strip leftover markdown](c
 
 A line that starts with `- ` or `* ` is treated as a list. That includes ordinary sentences such as `- see note`. See [Known limits](troubleshooting.md#known-limits).
 
+## Custom replacements
+
+A rule in `[Replacements]` is flagged when its Replace text appears. The list names the rule, for example `Custom replacement: → (U+2192) -> "->"`. The characters stay unless [custom replacements](replacements.md) are on for that clean.
+
+The built-in rules are the arrows and math symbols on that page. Curly quotes, dashes, and the ellipsis stay in the typographic category above.
+
+A match is not flagged when any character in it is on the whitelist. Matches inside a fenced code block are still flagged. Only the markdown scan skips the inside of a fence.
+
 ## Whitelist
 
-A character on the [whitelist](whitelist.md) is not flagged and is not changed by cleaning. Markdown around a whitelisted character can still be flagged.
+A character on the [whitelist](whitelist.md) is not flagged and is not changed by cleaning. Markdown around a whitelisted character can still be flagged. A custom replacement that contains a whitelisted character is not flagged and is not replaced.
 
 Next: [Cleaning and Restore original](cleaning.md)

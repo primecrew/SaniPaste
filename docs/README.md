@@ -2,7 +2,7 @@
 
 SaniPaste is a Windows notification-area program from PrimeCrew Software. It checks the plain text on the clipboard when you ask, and it can put a cleaned copy back. It does not watch the clipboard, and it does not write the registry.
 
-![The SaniPaste check window in the light theme. The list names four problems: a zero-width space, a no-break space, an em dash, and markdown bold. The preview highlights them in pink, amber, blue, and orange.](images/check-window-light.png)
+![The SaniPaste check window in the light theme. The list names an arrow, a multiplication sign, and a less-than-or-equal sign as custom replacements. The preview highlights them in teal.](images/check-window-light.png)
 
 The screenshots in this guide were taken in a Wine test environment, not on a real Windows PC. The windows, wording, and highlight colors are the program's own.
 
@@ -10,10 +10,11 @@ The screenshots in this guide were taken in a Wine test environment, not on a re
 
 1. [Getting started](getting-started.md): install or portable, first run, the tray icon and menu, uninstalling, SmartScreen, and checking SHA256
 2. [Checking the clipboard](checking.md): how a check works, every category it flags, highlight colors, and examples
-3. [Cleaning and Restore original](cleaning.md): what cleaning always does, the two optional cleans, and putting the original text back
-4. [Settings and sanipaste.ini](settings.md): the Settings window, the theme, and every key in the settings file
-5. [Whitelist](whitelist.md): the three ways to name a character, with examples
-6. [Troubleshooting and FAQ](troubleshooting.md): known limits, common problems, and short answers
+3. [Cleaning and Restore original](cleaning.md): what cleaning always does, the optional cleans, and putting the original text back
+4. [Custom replacements](replacements.md): the Replace and With table, the built-in arrows and math symbols, and the `[Replacements]` section
+5. [Settings and sanipaste.ini](settings.md): the Settings window, the theme, and every key in the settings file
+6. [Whitelist](whitelist.md): the three ways to name a character, with examples
+7. [Troubleshooting and FAQ](troubleshooting.md): known limits, common problems, and short answers
 
 ## Opening this guide from the app
 

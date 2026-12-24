@@ -955,7 +955,76 @@ std::u32string TypographicAscii(char32_t cp) {
     }
 }
 
-Analysis AnalyzeText(std::u32string_view text, const std::vector<char32_t>& whitelist) {
+bool SpanWhitelisted(const std::vector<char32_t>& allowed, std::u32string_view text, size_t start, size_t end) {
+    for (size_t i = start; i < end && i < text.size(); ++i) {
+        if (OnList(allowed, text[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Longest match at pos. A tie keeps the earlier rule. A match that contains a
+// whitelisted character is skipped, and a shorter rule may still match.
+const ReplacementRule* MatchReplacementAt(std::u32string_view text,
+                                          size_t pos,
+                                          const std::vector<ReplacementRule>& rules,
+                                          const std::vector<char32_t>& allowed) {
+    const ReplacementRule* best = nullptr;
+    for (const ReplacementRule& rule : rules) {
+        if (rule.replace.empty() || pos + rule.replace.size() > text.size()) {
+            continue;
+        }
+        if (text.compare(pos, rule.replace.size(), rule.replace) != 0) {
+            continue;
+        }
+        if (SpanWhitelisted(allowed, text, pos, pos + rule.replace.size())) {
+            continue;
+        }
+        if (!best || rule.replace.size() > best->replace.size()) {
+            best = &rule;
+        }
+    }
+    return best;
+}
+
+std::string ReplacementLabel(const ReplacementRule& rule) {
+    std::string label = "Custom replacement: ";
+    label += Utf32ToUtf8(rule.replace);
+    if (rule.replace.size() == 1) {
+        label += " (";
+        label += FormatCodePoint(rule.replace[0]);
+        label += ")";
+    }
+    label += " -> \"";
+    label += Utf32ToUtf8(rule.with);
+    label += "\"";
+    return label;
+}
+
+std::vector<ReplacementRule> DefaultReplacements() {
+    const struct {
+        char32_t from;
+        const char* to;
+    } rows[] = {
+        {0x2192, "->"},  {0x2190, "<-"},  {0x2194, "<->"}, {0x21D2, "=>"},
+        {0x21D0, "<="},  {0x21D4, "<=>"}, {0x00D7, "x"},  {0x00F7, "/"},
+        {0x2260, "!="},  {0x2264, "<="},  {0x2265, ">="}, {0x00B1, "+/-"},
+    };
+    std::vector<ReplacementRule> rules;
+    rules.reserve(sizeof(rows) / sizeof(rows[0]));
+    for (const auto& row : rows) {
+        ReplacementRule rule;
+        rule.replace.assign(1, row.from);
+        rule.with = Utf8ToUtf32(row.to);
+        rules.push_back(std::move(rule));
+    }
+    return rules;
+}
+
+Analysis AnalyzeText(std::u32string_view text,
+                     const std::vector<char32_t>& whitelist,
+                     const std::vector<ReplacementRule>& replacements) {
     const std::vector<char32_t> allowed = SortedWhitelist(whitelist);
     Analysis result;
     const std::u32string owned(text);
@@ -1041,6 +1110,27 @@ Analysis AnalyzeText(std::u32string_view text, const std::vector<char32_t>& whit
         at = line.next;
     }
 
+    // Custom replacements are character substitutions, like typographic
+    // punctuation. They are flagged inside fenced code as well. Markdown is
+    // the check that skips a fence interior.
+    for (size_t i = 0; i < owned.size();) {
+        const ReplacementRule* rule = MatchReplacementAt(owned, i, replacements, allowed);
+        if (!rule) {
+            ++i;
+            continue;
+        }
+        Finding f;
+        f.start = i;
+        f.end = i + rule->replace.size();
+        f.kind = IssueKind::Replacement;
+        f.codepoint = rule->replace[0];
+        f.replace = rule->replace;
+        f.with = rule->with;
+        f.name = ReplacementLabel(*rule);
+        result.findings.push_back(std::move(f));
+        i += rule->replace.size();
+    }
+
     std::stable_sort(result.findings.begin(), result.findings.end(),
                      [](const Finding& a, const Finding& b) {
                          if (a.start != b.start) {
@@ -1059,11 +1149,22 @@ Analysis AnalyzeText(std::u32string_view text, const std::vector<char32_t>& whit
 
 std::u32string CleanText(std::u32string_view text,
                          CleanOptions options,
-                         const std::vector<char32_t>& whitelist) {
+                         const std::vector<char32_t>& whitelist,
+                         const std::vector<ReplacementRule>& replacements) {
     const std::vector<char32_t> allowed = SortedWhitelist(whitelist);
     std::u32string norm;
     norm.reserve(text.size());
-    for (char32_t cp : text) {
+    for (size_t i = 0; i < text.size();) {
+        if (options.apply_replacements) {
+            const ReplacementRule* rule = MatchReplacementAt(text, i, replacements, allowed);
+            if (rule) {
+                norm += rule->with;
+                i += rule->replace.size();
+                continue;
+            }
+        }
+        const char32_t cp = text[i];
+        ++i;
         if (OnList(allowed, cp)) {
             norm.push_back(cp);
             continue;
@@ -1220,6 +1321,8 @@ std::string DescribeFinding(const Finding& finding) {
         category = "Unusual space";
     } else if (finding.kind == IssueKind::Typographic) {
         category = "Typographic";
+    } else if (finding.kind == IssueKind::Replacement) {
+        return pos + ": " + finding.name;
     }
     return pos + ": " + category + " " + FormatCodePoint(finding.codepoint) + " " + finding.name;
 }

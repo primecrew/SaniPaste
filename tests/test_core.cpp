@@ -427,6 +427,196 @@ void TestWhitelistTokens() {
     CHECK(parse("0") == U'0');
 }
 
+bool HasReplacement(const Config& cfg, char32_t from, const char* to) {
+    const std::u32string want = U8(to);
+    for (const ReplacementRule& rule : cfg.replacements) {
+        if (rule.replace == std::u32string(1, from) && rule.with == want) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void TestReplacements() {
+    const auto defaults = DefaultReplacements();
+    CHECK(defaults.size() == 12);
+    const std::vector<char32_t> none;
+
+    const std::u32string sample = Ch(0x2192) + U8(" ") + Ch(0x00D7) + U8(" ") + Ch(0x2264);
+    const Analysis flagged = AnalyzeText(sample, none, defaults);
+    CHECK(CountKind(flagged, IssueKind::Replacement) == 3);
+    CHECK(HasFinding(flagged, IssueKind::Replacement, 0x2192));
+    bool saw_label = false;
+    for (const Finding& f : flagged.findings) {
+        if (f.kind == IssueKind::Replacement && f.codepoint == 0x2192) {
+            const std::string line = DescribeFinding(f);
+            CHECK(line.find("Custom replacement:") != std::string::npos);
+            CHECK(line.find("U+2192") != std::string::npos);
+            CHECK(line.find("->") != std::string::npos);
+            saw_label = true;
+        }
+    }
+    CHECK(saw_label);
+
+    CleanOptions on;
+    on.apply_replacements = true;
+    ExpectText(CleanText(sample, on, none, defaults), U8("-> x <="), "arrow and math");
+    ExpectText(CleanText(sample, {}, none, defaults), sample, "replacements stay when the clean leaves them off");
+
+    // Longest match wins, and the inserted text is not scanned again.
+    std::vector<ReplacementRule> rules;
+    rules.push_back(ReplacementRule{U8("ab"), U8("X")});
+    rules.push_back(ReplacementRule{U8("abc"), U8("Y")});
+    rules.push_back(ReplacementRule{U8("Y"), U8("Z")});
+    rules.push_back(ReplacementRule{U8("a"), U8("aa")});
+    ExpectText(CleanText(U8("abc"), on, none, rules), U8("Y"), "longest match, no second pass");
+    ExpectText(CleanText(U8("a"), on, none, rules), U8("aa"), "single pass does not repeat");
+
+    // A whitelisted character is not flagged and not replaced, including
+    // inside a longer rule.
+    const std::vector<char32_t> keep_arrow = {0x2192};
+    CHECK(!HasFinding(AnalyzeText(Ch(0x2192), keep_arrow, defaults), IssueKind::Replacement, 0x2192));
+    ExpectText(CleanText(Ch(0x2192), on, keep_arrow, defaults), Ch(0x2192), "whitelisted arrow stays");
+    std::vector<ReplacementRule> pair = {ReplacementRule{Ch(0x2192) + U8("x"), U8("Z")}};
+    ExpectText(CleanText(Ch(0x2192) + U8("x"), on, keep_arrow, pair), Ch(0x2192) + U8("x"),
+               "whitelist blocks a longer rule");
+
+    // Empty With deletes. Fenced interiors are still replaced, like other
+    // character cleans. Markdown inside the fence is still left alone.
+    std::vector<ReplacementRule> drop = {ReplacementRule{Ch(0x2192), U8("")}};
+    ExpectText(CleanText(U8("a") + Ch(0x2192) + U8("b"), on, none, drop), U8("ab"), "empty with deletes");
+    const std::u32string fenced = U8("```\n") + Ch(0x2192) + U8(" **bold**\n```\n");
+    CHECK(HasFinding(AnalyzeText(fenced, none, defaults), IssueKind::Replacement, 0x2192));
+    CHECK(!HasName(AnalyzeText(fenced, none, defaults), "Markdown bold"));
+    CleanOptions strip_and_replace;
+    strip_and_replace.apply_replacements = true;
+    strip_and_replace.strip_markdown = true;
+    ExpectText(CleanText(fenced, strip_and_replace, none, defaults), U8("-> **bold**\n"),
+               "fence keeps markdown and still replaces the arrow");
+
+    // Both ⇐ and ≤ become <=. That is intentional.
+    ExpectText(CleanText(Ch(0x21D0) + U8(" ") + Ch(0x2264), on, none, defaults), U8("<= <="),
+               "left arrow and less-or-equal share <=");
+
+    // Bullet and small tilde are not default rules.
+    CHECK(AnalyzeText(Ch(0x2022) + Ch(0x02DC), none, defaults).findings.empty());
+
+    ReplacementRule parsed;
+    std::string why;
+    CHECK(ParseReplacementLine(U8("U+2192=->"), parsed, why));
+    CHECK(parsed.replace == Ch(0x2192));
+    CHECK(parsed.with == U8("->"));
+    CHECK(ParseReplacementLine(U8("0x00D7=x"), parsed, why));
+    CHECK(parsed.replace == Ch(0x00D7));
+    CHECK(ParseReplacementLine(U8("\\u2260=!="), parsed, why));
+    CHECK(parsed.replace == Ch(0x2260));
+    CHECK(ParseReplacementLine(U8("0151=-"), parsed, why));
+    CHECK(parsed.replace == Ch(0x2014));
+    CHECK(ParseReplacementLine(U8("teh=the"), parsed, why));
+    CHECK(parsed.replace == U8("teh") && parsed.with == U8("the"));
+    CHECK(ParseReplacementLine(U8("→="), parsed, why));
+    CHECK(parsed.with.empty());
+    CHECK(ParseReplacementLine(U8("\" \"=\"_\""), parsed, why) || ParseReplacementLine(Utf8ToUtf32("\" \"=\"_\""), parsed, why));
+    CHECK(ParseReplacementLine(Utf8ToUtf32("\" \"=_"), parsed, why));
+    CHECK(parsed.replace == U8(" ") && parsed.with == U8("_"));
+    CHECK(ParseReplacementLine(Utf8ToUtf32("x=\" a \""), parsed, why));
+    CHECK(parsed.with == U8(" a "));
+    CHECK(ParseReplacementLine(U8("a=b=c"), parsed, why));
+    CHECK(parsed.replace == U8("a") && parsed.with == U8("b=c"));
+    CHECK(!ParseReplacementLine(U8("noglue"), parsed, why));
+    CHECK(!ParseReplacementLine(U8("=x"), parsed, why));
+    CHECK(!ParseReplacementLine(U8("U+ZZ=x"), parsed, why));
+    CHECK(!ParseReplacementLine(U8("151=x"), parsed, why) || parsed.replace == U8("151"));
+    // 151 is not an Alt code. It is literal text, which is allowed.
+    CHECK(ParseReplacementLine(U8("151=x"), parsed, why));
+    CHECK(parsed.replace == U8("151"));
+    CHECK(ParseReplacementLine(U8("U+2192 U+2190=<->"), parsed, why));
+    CHECK(parsed.replace == Ch(0x2192) + Ch(0x2190));
+    CHECK(parsed.with == U8("<->"));
+    CHECK(ParseReplacementLine(Utf8ToUtf32("\"a=b\"=c"), parsed, why));
+    CHECK(parsed.replace == U8("a=b") && parsed.with == U8("c"));
+    const Config yes = ParseConfigBytes("[Settings]\nApplyReplacements=yes\n");
+    CHECK(yes.apply_replacements);
+    const Config truth = ParseConfigBytes("[Settings]\nApplyReplacements=TRUE\n");
+    CHECK(truth.apply_replacements);
+    const Config on_word = ParseConfigBytes("[Settings]\nApplyReplacements=on\n");
+    CHECK(on_word.apply_replacements);
+    bool curly_default = false;
+    for (const ReplacementRule& rule : defaults) {
+        if (rule.replace == Ch(0x201C) || rule.replace == Ch(0x2014) || rule.replace == Ch(0x2026) ||
+            rule.replace == Ch(0x2022) || rule.replace == Ch(0x02DC)) {
+            curly_default = true;
+        }
+    }
+    CHECK(!curly_default);
+
+    const Config upgraded = ParseConfigBytes("[Settings]\nReplaceTypographic=0\nStripMarkdown=0\nTheme=System\n\n[Whitelist]\n");
+    CHECK(!upgraded.replacements_from_file);
+    CHECK(upgraded.replacements.size() == defaults.size());
+    CHECK(upgraded.apply_replacements);
+    CHECK(HasReplacement(upgraded, 0x2192, "->"));
+
+    const Config emptied = ParseConfigBytes("[Replacements]\n; none\n");
+    CHECK(emptied.replacements_from_file);
+    CHECK(emptied.replacements.empty());
+
+    const Config custom = ParseConfigBytes(
+        "[Replacements]\n"
+        "U+2192=->\n"
+        "teh=the\n"
+        "bad line\n"
+        "U+2192=again\n"
+        "gone=\n");
+    CHECK(custom.replacements_from_file);
+    CHECK(custom.replacements.size() == 3);
+    CHECK(custom.replacements[2].replace == U8("gone"));
+    CHECK(custom.replacements[2].with.empty());
+    CHECK(!custom.warnings.empty());
+
+    const Config off = ParseConfigBytes("[Settings]\nApplyReplacements=off\n");
+    CHECK(!off.apply_replacements);
+    CHECK(off.replacements.size() == defaults.size());
+
+#ifdef _WIN32
+    const int pid = _getpid();
+#else
+    const int pid = static_cast<int>(getpid());
+#endif
+    const fs::path dir = fs::temp_directory_path() / ("sanipaste-repl-" + std::to_string(pid));
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir);
+    const fs::path path = dir / "sanipaste.ini";
+    {
+        std::ofstream out(path, std::ios::binary);
+        out << "[Settings]\r\nReplaceTypographic=0\r\n\r\n[Whitelist]\r\n; keep this comment\r\nU+2014\r\n";
+    }
+    std::string error;
+    Config before = LoadConfig(path, error);
+    CHECK(!before.replacements_from_file);
+    CHECK(before.whitelist.size() == 1);
+    std::vector<ReplacementRule> saved_rules = {ReplacementRule{Ch(0x2192), U8("->")}};
+    CHECK(SaveSettings(path, false, false, false, ThemeChoice::System, saved_rules, error));
+    Config after = LoadConfig(path, error);
+    CHECK(after.replacements_from_file);
+    CHECK(!after.apply_replacements);
+    CHECK(after.replacements.size() == 1);
+    CHECK(after.whitelist.size() == 1);
+    std::ifstream in(path, std::ios::binary);
+    std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    CHECK(bytes.find("; keep this comment") != std::string::npos);
+    CHECK(bytes.find("[Replacements]") != std::string::npos);
+    CHECK(bytes.find("ApplyReplacements=0") != std::string::npos);
+
+    // Saving an empty list writes the section, so the next read stays empty.
+    CHECK(SaveSettings(path, false, false, true, ThemeChoice::Light, {}, error));
+    Config none_left = LoadConfig(path, error);
+    CHECK(none_left.replacements_from_file);
+    CHECK(none_left.replacements.empty());
+
+    fs::remove_all(dir, ec);
+}
+
 void TestConfig() {
     const std::string ini = DefaultIniText();
     CHECK(ini.size() >= 3);
@@ -439,11 +629,16 @@ void TestConfig() {
     CHECK(ini.find("ReplaceTypographic=0") != std::string::npos);
     CHECK(ini.find("StripMarkdown=0") != std::string::npos);
     CHECK(ini.find("Theme=System") != std::string::npos);
+    CHECK(ini.find("ApplyReplacements=1") != std::string::npos);
+    CHECK(ini.find("[Replacements]") != std::string::npos);
 
     const Config defaults = ParseConfigBytes(ini);
     CHECK(defaults.warnings.empty());
     CHECK(!defaults.replace_typographic);
     CHECK(!defaults.strip_markdown);
+    CHECK(defaults.apply_replacements);
+    CHECK(defaults.replacements_from_file);
+    CHECK(defaults.replacements.size() == DefaultReplacements().size());
     CHECK(defaults.theme == ThemeChoice::System);
     CHECK(defaults.whitelist.empty());
 
@@ -515,7 +710,7 @@ void TestConfig() {
     CHECK(again.whitelist.empty());
 
     std::string save_error;
-    CHECK(SaveSettings(path, true, false, ThemeChoice::System, save_error));
+    CHECK(SaveSettings(path, true, false, true, ThemeChoice::System, DefaultReplacements(), save_error));
     CHECK(save_error.empty());
     Config saved = LoadConfig(path, save_error);
     CHECK(save_error.empty());
@@ -525,7 +720,7 @@ void TestConfig() {
     CHECK(saved.warnings.empty());
 
     // A second save must not duplicate the keys, and comments stay.
-    CHECK(SaveSettings(path, true, true, ThemeChoice::Dark, save_error));
+    CHECK(SaveSettings(path, true, true, true, ThemeChoice::Dark, DefaultReplacements(), save_error));
     saved = LoadConfig(path, save_error);
     CHECK(saved.replace_typographic);
     CHECK(saved.strip_markdown);
@@ -549,7 +744,7 @@ void TestConfig() {
         std::ofstream out(custom_path, std::ios::binary);
         out << custom;
     }
-    CHECK(SaveSettings(custom_path, false, false, ThemeChoice::Light, save_error));
+    CHECK(SaveSettings(custom_path, false, false, true, ThemeChoice::Light, DefaultReplacements(), save_error));
     Config round = LoadConfig(custom_path, save_error);
     CHECK(!round.replace_typographic);
     CHECK(!round.strip_markdown);
@@ -576,6 +771,7 @@ int main() {
     TestDisplay();
     TestWhitelistTokens();
     TestConfig();
+    TestReplacements();
     if (g_failed) {
         std::cerr << g_failed << " failed\n";
         return 1;

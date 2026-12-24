@@ -1,10 +1,10 @@
 # SaniPaste
 
-**SaniPaste** is a Windows notification-area program from **PrimeCrew Software**. It checks the plain text on the clipboard when you ask, and it can put a cleaned copy back. It looks for invisible characters, unusual spaces, typographic punctuation, and leftover markdown. It does not watch the clipboard, and it does not write the registry.
+**SaniPaste** is a Windows notification-area program from **PrimeCrew Software**. It checks the plain text on the clipboard when you ask, and it can put a cleaned copy back. It looks for invisible characters, unusual spaces, typographic punctuation, leftover markdown, and custom replacements such as arrows and math symbols. It does not watch the clipboard, and it does not write the registry.
 
 **Requirements:** Windows 7 or later (64-bit). No extra runtime.
 
-**Install:** run the installer (`SaniPaste-v1.0.0-setup.exe`) or unzip the portable package and run `SaniPaste.exe` from a folder you can write to. Both copies keep `sanipaste.ini` next to the exe.
+**Install:** run the installer (`SaniPaste-v1.1.0-setup.exe`) or unzip the portable package and run `SaniPaste.exe` from a folder you can write to. Both copies keep `sanipaste.ini` next to the exe.
 
 **User guide:** [docs/README.md](docs/README.md) is the step-by-step guide. In the app, right-click the tray icon and choose **Help** to open the offline copy in `docs\index.html`.
 
@@ -14,15 +14,15 @@ The screenshots below were taken in a Wine test environment on Linux, not on a r
 
 The check window lists what it found and highlights the text. Nothing changes until you copy a cleaned version.
 
-![The SaniPaste check window in the light theme, listing a zero-width space, a no-break space, an em dash, and markdown bold, with those places highlighted in the preview.](docs/images/check-window-light.png)
+![The SaniPaste check window in the light theme, listing an arrow, a multiplication sign, and a less-than-or-equal sign as custom replacements, with those places highlighted in teal.](docs/images/check-window-light.png)
 
 ![The same check window in the dark theme. The background and text are dark, and the highlight colors stay readable.](docs/images/check-window-dark.png)
 
-Settings stores the cleaning defaults and the theme in `sanipaste.ini`.
+Settings stores the cleaning defaults, the theme, and the Replace and With table in `sanipaste.ini`.
 
-![The SaniPaste Settings window in the light theme, with Theme set to Light.](docs/images/settings-light.png)
+![The SaniPaste Settings window in the light theme, showing the custom replacement table.](docs/images/settings-light.png)
 
-![The SaniPaste Settings window in the dark theme, with Theme set to Dark.](docs/images/settings-dark.png)
+![The SaniPaste Settings window in the dark theme, showing the same table.](docs/images/settings-dark.png)
 
 Right-click the tray icon for Check clipboard, Settings, the whitelist file, Help, About, and Exit.
 
@@ -40,9 +40,9 @@ The offline guide follows the browser color scheme.
 
 Get the latest release from [GitHub Releases](https://github.com/primecrew/SaniPaste/releases):
 
-- `SaniPaste-v1.0.0-setup.exe` — installer. **Just for me** is the default, needs no administrator rights, and installs to `%LOCALAPPDATA%\Programs\SaniPaste`. The Start Menu shortcut is in the **PrimeCrew Software** group. A desktop shortcut is optional.
-- `SaniPaste-v1.0.0-win64.zip` — portable copy. Unzip it and run `SaniPaste.exe`.
-- `SaniPaste-v1.0.0-SHA256SUMS.txt` — SHA256 hashes of the setup, the zip, and `SaniPaste.exe`.
+- `SaniPaste-v1.1.0-setup.exe` — installer. **Just for me** is the default, needs no administrator rights, and installs to `%LOCALAPPDATA%\Programs\SaniPaste`. The Start Menu shortcut is in the **PrimeCrew Software** group. A desktop shortcut is optional.
+- `SaniPaste-v1.1.0-win64.zip` — portable copy. Unzip it and run `SaniPaste.exe`.
+- `SaniPaste-v1.1.0-SHA256SUMS.txt` — SHA256 hashes of the setup, the zip, and `SaniPaste.exe`.
 
 The builds are unsigned.
 
@@ -51,9 +51,9 @@ The builds are unsigned.
 In PowerShell, in the download folder:
 
 ```
-Get-FileHash .\SaniPaste-v1.0.0-setup.exe -Algorithm SHA256
-Get-FileHash .\SaniPaste-v1.0.0-win64.zip -Algorithm SHA256
-Get-Content .\SaniPaste-v1.0.0-SHA256SUMS.txt
+Get-FileHash .\SaniPaste-v1.1.0-setup.exe -Algorithm SHA256
+Get-FileHash .\SaniPaste-v1.1.0-win64.zip -Algorithm SHA256
+Get-Content .\SaniPaste-v1.1.0-SHA256SUMS.txt
 ```
 
 The hash must match the line for that file. Letter case does not matter. If it does not match, delete the download and get it again from the release page.
@@ -67,12 +67,12 @@ Because the files are unsigned, Windows SmartScreen may say **Windows protected 
 1. Install SaniPaste, or unzip the portable package, and start `SaniPaste.exe`.
 2. Copy the text you want to check.
 3. Left-click the tray icon, or right-click and choose **Check clipboard**.
-4. If something is found, read the highlights. Tick **Also replace typographic punctuation** or **Also strip leftover markdown** if you want those changes, then **Copy cleaned text**.
+4. If something is found, read the highlights. Tick **Also replace typographic punctuation** or **Also strip leftover markdown** if you want those changes. **Also apply custom replacements** starts on. Then **Copy cleaned text**.
 5. Paste the cleaned text. **Restore original** puts the plain text from the check back on the clipboard.
 
 Cleaning always removes invisible characters and turns unusual spaces into normal spaces. A clean that changes the text replaces the clipboard with plain text, so HTML and RTF formatting are not kept. A check stops at 2,000,000 characters.
 
-The whitelist, the ini keys, and the known limits are in the [user guide](docs/README.md).
+The replacement table, the whitelist, the ini keys, and the known limits are in the [user guide](docs/README.md).
 
 ## Build
 
@@ -124,9 +124,9 @@ The screenshots must already be in `docs/images/`. `scripts/build-release.sh` re
 
 `scripts/build-release.sh` rebuilds the exe, renders the guide, then writes three unsigned files into `dist/`:
 
-- `SaniPaste-v1.0.0-setup.exe`
-- `SaniPaste-v1.0.0-win64.zip` — `SaniPaste.exe`, `README.md`, `LICENSE`, `COPYRIGHT`, and `docs\` at the top of the zip
-- `SaniPaste-v1.0.0-SHA256SUMS.txt`
+- `SaniPaste-v1.1.0-setup.exe`
+- `SaniPaste-v1.1.0-win64.zip` — `SaniPaste.exe`, `README.md`, `LICENSE`, `COPYRIGHT`, and `docs\` at the top of the zip
+- `SaniPaste-v1.1.0-SHA256SUMS.txt`
 
 Both copies keep `sanipaste.ini` next to the exe. On Linux the script needs `makensis` (`apt install nsis`) as well as the MinGW tools. Nothing in the script publishes a release.
 
