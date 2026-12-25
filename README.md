@@ -1,6 +1,6 @@
 # SaniPaste
 
-**SaniPaste** is a Windows notification-area program from **PrimeCrew Software**. It checks the plain text on the clipboard when you ask, and it can put a cleaned copy back. It looks for invisible characters, unusual spaces, typographic punctuation, leftover markdown, and custom replacements such as arrows and math symbols. It does not watch the clipboard, and it does not write the registry.
+**SaniPaste** is a free, open-source Windows **clipboard cleaner and text sanitizer** (system tray / notification-area app) from **PrimeCrew Software**. It checks the plain text on the clipboard when you ask, and it can put a cleaned copy back. It looks for hidden and zero-width Unicode characters, unusual and non-breaking spaces, typographic punctuation (smart quotes, em dashes, ellipses), leftover markdown, and common LLM or web-page paste artifacts, plus editable Outlook-style custom auto-replace rules for arrows and math symbols. It does not watch the clipboard, and it does not write the registry.
 
 **Requirements:** Windows 7 or later (64-bit). No extra runtime.
 
